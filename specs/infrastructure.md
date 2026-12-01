@@ -82,6 +82,7 @@ No hay staging en el piloto: el plan gratuito permite dos proyectos y GitHub Pag
 | Resend | Gratis (3.000/mes, 100/día) | 0 | Plan pago US$20/mes con más de unos 30 usuarios activos por día |
 | Twilio | Pago por uso | Menos de US$5 en todo el piloto | Con cada host o persona que verifica su celular (Q-03) |
 | Cloudflare Turnstile | Gratis | 0 | — |
+| Stripe (`INT-008`) | Modo prueba | 0 | Comisión por pago si se activa el cobro real (`decision-log.md` Q-29) |
 | OpenStreetMap | Gratis | 0 | Si el uso crece (`INT-005`) |
 | Dominio `swingmate.au` | Ya pagado por Tomás | — | Renovación |
 | **Total** | | **US$0 a 5** en desarrollo; **US$25 a 30** desde el piloto si se aprueba Pro | |

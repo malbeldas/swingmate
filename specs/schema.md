@@ -19,6 +19,7 @@
 5. Avisos y disponibilidad
 6. Guardados y alertas
 7. Conversaciones
+7b. Pase para escribir (UAT)
 8. Confianza y moderación
 9. Notificaciones y analytics
 10. Funciones (RPC) y triggers
@@ -277,6 +278,41 @@ Una tarea diaria borra excepciones de noches pasadas.
 
 Los mensajes no se editan ni se borran desde la web. Índice: `(conversation_id, created_at)`.
 
+## 7b. Pase para escribir (UAT)
+
+Implementa §13b de `business-rules.md` (`DEC-020`).
+
+### `billing_settings`
+
+Una sola fila (`id = 1`).
+
+| Campo | Tipo | Constraints | Nota |
+|---|---|---|---|
+| id | `smallint` | PK, CHECK `id = 1` | |
+| mode | `text` | NOT NULL DEFAULT `'off'`, CHECK IN (`off`,`on`) | `BR-PAY-001`. |
+| price_cents | `int` | NOT NULL DEFAULT 1500, CHECK > 0 | AUD, precio final (`BR-PAY-002`). |
+| currency | `text` | NOT NULL DEFAULT `'aud'` | |
+| pass_days | `int` | NOT NULL DEFAULT 30, CHECK 1–366 | |
+| updated_at | `timestamptz` | NOT NULL | |
+| updated_by | `uuid` | FK `profiles(id)` ON DELETE SET NULL | Admin que hizo el último cambio. |
+
+### `seeker_passes`
+
+| Campo | Tipo | Constraints | Nota |
+|---|---|---|---|
+| id | `uuid` | PK | |
+| user_id | `uuid` | FK `profiles(id)` ON DELETE SET NULL | NULL después de la baja (`BR-ACC-007`). |
+| starts_at, ends_at | `timestamptz` | NOT NULL, CHECK `ends_at > starts_at` | `BR-PAY-002`. |
+| amount_cents | `int` | NOT NULL | Lo que cobró Stripe. |
+| currency | `text` | NOT NULL | |
+| status | `text` | NOT NULL DEFAULT `'paid'`, CHECK IN (`paid`,`refunded`) | `BR-PAY-005`. |
+| stripe_checkout_id | `text` | NOT NULL, UNIQUE | Hace idempotente el webhook (AC-008-3). |
+| stripe_payment_intent | `text` | NULL, UNIQUE | Para encontrar el pase en un reembolso. |
+| livemode | `boolean` | NOT NULL DEFAULT false | Siempre false mientras rija `BR-PAY-006`. |
+| created_at | `timestamptz` | | |
+
+Índice: `(user_id, ends_at DESC)`. Un pase está vigente si `status = 'paid'` y `now()` está entre `starts_at` y `ends_at`.
+
 ## 8. Confianza y moderación
 
 ### `blocks`
@@ -383,7 +419,11 @@ Solo se inserta (desde la web, con RLS) y solo la leen los admins.
 | `listing_nights(listing_id, start date, n int)` | SQL, `security definer` | Devuelve un texto de `n` caracteres `1`/`0` con la disponibilidad desde `start`. Implementa `BR-AVL-003` y las excepciones. Su gemela en JS es `core/availability.js`; un test de paridad corre los mismos casos contra las dos. | BR-AVL-002/003/004 |
 | `search_listings(lat, lng, radius_km, start date)` | SQL, `security definer` | Avisos `active` dentro del radio con sus campos públicos, foto de portada, datos del host para la card y `listing_nights(..., start, 84)`. El fit lo calcula la web con `core/fit.js`. | BR-SRC-001/003 |
 | `get_listing(id, start date)` | SQL, `security definer` | Un aviso público con fotos, noches, ficha pública del host (`BR-TRU-002`) y "Calendar updated". Nunca toca `listing_private`. | BR-TRU-002/003, BR-LST-004 |
-| `start_conversation(listing_id, body, stay_from, stay_to)` | SQL, `security definer` | Valida perfil mínimo, aviso activo, que no sea el dueño, bloqueos, regla del host, límite diario; crea o reutiliza la conversación e inserta la consulta. | BR-ACC-003, BR-MSG-001/002/006/007, BR-TRU-004, BR-LST-008 |
+| `start_conversation(listing_id, body, stay_from, stay_to)` | SQL, `security definer` | Valida perfil mínimo, aviso activo, que no sea el dueño, bloqueos, regla del host, límite diario y, con el cobro prendido, pase vigente para una conversación nueva (error `pass_required`); crea o reutiliza la conversación e inserta la consulta. | BR-ACC-003, BR-MSG-001/002/006/007, BR-TRU-004, BR-LST-008, BR-PAY-003 |
+| `billing_status()` | SQL, `security definer` | Devuelve `mode`, `price_cents`, `currency`, `pass_days` y, con sesión, el fin del pase vigente de quien llama (o NULL). | BR-PAY-001/002 |
+| `set_billing_mode(mode)` | SQL, `security definer` | Solo admin (`is_admin()`); cambia `mode` y guarda `updated_at` y `updated_by`. | BR-PAY-001 |
+| `grant_pass(user_id, checkout_id, payment_intent, amount_cents, currency, livemode)` | SQL, `security definer`, solo `service_role` | La llama el webhook de Stripe. Crea el pase desde ahora o desde el fin del vigente; con un `checkout_id` repetido no hace nada. | BR-PAY-002/004 |
+| `refund_pass(payment_intent)` | SQL, `security definer`, solo `service_role` | Marca `refunded` y vence el pase en ese momento. | BR-PAY-005 |
 | `inquirer_card(conversation_id)` | SQL, `security definer` | Ficha de quien consulta para el host de esa conversación. | BR-TRU-001 |
 | `publish_listing(listing_id)` | SQL, `security definer` | Verifica `BR-LST-001/003/007`, calcula el círculo público desde `listing_private` y pasa a `active`. | BR-LST-001/003/004/007 |
 | trigger `messages_before_insert` | trigger | Rechaza si el remitente está suspendido o bloqueado; marca `risk_flag`; actualiza `last_message_at`, `first_reply_at` y el leído del remitente. | BR-MSG-006/008 |

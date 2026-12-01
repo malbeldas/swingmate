@@ -49,6 +49,7 @@
 | T-07 | SMS pumping | Bots piden códigos a números premium para generar costo. | Solo números móviles australianos (`+614…`), captcha antes de enviar, 1 código cada 60 s, máximo 5 por número por día, alerta de gasto en el proveedor (`integrations-sms.md`). |
 | T-08 | XSS | Un título o mensaje con `<script>`. | Todo texto de usuario por `esc()` o `textContent`; CSP sin `unsafe-inline` para scripts (§8). |
 | T-09 | Acoso o discriminación | Mensajes ofensivos; reglas de la casa que excluyen por origen. | Bloquear y reportar (`BR-TRU-005`), chequeo de términos discriminatorios en reglas (`BR-LST-005`), sin filtros por género, edad u origen. |
+| T-11 | Pase sin pago | Alguien llama al webhook con un evento inventado, o reenvía uno real, para tener el pase gratis. | Firma de Stripe verificada (`SEC-28`), pase creado solo por `grant_pass` con `service_role` (`P-34`), `stripe_checkout_id` único (AC-008-3), solo modo prueba (`BR-PAY-006`). Los datos de tarjeta nunca pasan por SwingMate (`BR-PAY-004`). |
 | T-10 | Abuso de admin | Un admin lee conversaciones por curiosidad. | Solo con reporte abierto y con registro inmutable (`BR-ADM-002`, `P-24`). |
 
 ## 3. Autenticación y sesión
@@ -95,6 +96,7 @@
 | Mensajes | La conversación | Participantes; admins con reporte abierto | Hasta la baja de ambos participantes |
 | Reportes y moderación | Seguridad | Admins | 2 años, después anonimizados (`BR-PRV-003`) |
 | Eventos de analytics | Medir el funnel | Admins | 24 meses, sin datos personales (`BR-ANL-002`) |
+| Pases (`seeker_passes`) | Registro de cobro | Su dueño; admins | Mientras exista la cuenta; después sin dueño, con importe y fecha (`BR-ACC-007`). El plazo final lo confirma el contador. |
 
 - **SEC-19:** datos alojados en Sídney (`BR-PRV-001`). Los proveedores de email (Resend) y SMS (Twilio) reciben solo el email o el número y el contenido de esa notificación; van en la Privacy Policy como terceros.
 - **SEC-20:** la Privacy Policy y los Términos son requisito para abrir el registro a usuarios reales. Los redacta o revisa el abogado (`decision-log.md` Q-01).
@@ -109,8 +111,9 @@
 ## 9. Secretos
 
 - **SEC-25:** la anon key y la URL de Supabase son públicas por diseño y van en `app/config.js`.
-- **SEC-26:** `service_role`, las API keys de Resend y Twilio, el secreto de Turnstile y la clave para firmar tokens de email viven solo en los secretos de Supabase (Edge Functions) y de GitHub Actions. Nunca en el repo.
+- **SEC-26:** `service_role`, las claves de Stripe (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`), las API keys de Resend y Twilio, el secreto de Turnstile y la clave para firmar tokens de email viven solo en los secretos de Supabase (Edge Functions) y de GitHub Actions. Nunca en el repo.
 - **SEC-27:** GitHub secret scanning y push protection activados en el repo.
+- **SEC-28:** la Edge Function `stripe-webhook` verifica la firma `Stripe-Signature` (HMAC SHA-256 con `STRIPE_WEBHOOK_SECRET`, tolerancia de 5 minutos) antes de leer el evento, y rechaza con 400 lo que no valide. No usa la sesión de la web: se despliega sin verificación de JWT y su única defensa es la firma.
 
 ## 10. Respuesta a incidentes
 

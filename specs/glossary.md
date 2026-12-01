@@ -91,6 +91,7 @@
 | Suburbio base | "Where you're based" | Suburbio donde vive la persona. Es un dato de confianza para el host. |
 | Celular verificado | "Phone verified" | Número confirmado con un código SMS. El host lo necesita para publicar; quien busca solo si el host lo pide. Nunca se muestra el número. |
 | Ficha de quien consulta | "About Alex" | Bloque del inbox del host con las señales de confianza de quien le escribe (`BR-TRU-001`). |
+| Pase para escribir | Message pass | Pago único de quien busca (A$15 en la propuesta) que le permite iniciar conversaciones con hosts durante 30 días. Solo existe con el cobro prendido; hoy se prueba en la UAT (`BR-PAY-002`). |
 | "Before you agree" | Before you agree | Guía fija en cada conversación: ver el lugar antes de pagar, ID solo en persona, acuerdo por escrito, bond en el Bond Administrator. |
 | Reporte | Report | Aviso de una persona a SwingMate sobre un aviso, un usuario o una conversación. Lo atiende un admin. |
 | Bloqueo | Block | Acción de un usuario que impide que otro le escriba. |

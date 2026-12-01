@@ -36,6 +36,7 @@ Las que bloquean el piloto del 6 Dic están marcadas con (\*).
 **Por qué:** sin Términos y Privacidad no se puede abrir el registro a usuarios reales (`SEC-20`), y ninguna de las consultas a profesionales tiene reunión registrada (Revisión integral, 18 Oct).
 **Dueño propuesto:** Tomás, porque el ABN está a su nombre.
 **Mientras tanto (3 Nov):** Tomás y Maxi lo llevan al abogado. Hasta que estén los textos, el sitio publicado funciona como ambiente de prueba (`DEC-017`).
+**Estado (1 Dic):** el abogado sugirió partir de los Términos de un competidor y adaptarlos. Tomás armó el borrador y se lo manda con sus preguntas y el pedido de presupuesto. Lo que haríamos nosotros: tomar de otros sitios la estructura y no el texto, y sumar a la lista el pase pago (reembolsos y ACL, `BR-PAY-005`), la retención de chats y de backups, y si alcanza con revisar chats solo ante un reporte.
 
 ### Q-02 — Stack técnico (resuelta)
 Confirmado el 3 Nov 2026: pasa a `DEC-101`. Ya se puede crear código que dependa del stack.
@@ -207,6 +208,17 @@ En features y extras FIFO el "+" va tal cual (`BR-LST-006`).
 **Lo que haríamos nosotros:** probarlo en UAT y decidir con lo que se vea ahí; si sale a producción, publicar antes la app de Meta con Privacy y la URL de borrado de datos, que esperan a `Q-01`.
 **Por qué:** la gente llega desde grupos de Facebook, pero eso no prueba que quiera entrar con esa cuenta, y Meta no deja salir de modo desarrollo sin esos textos. Mientras tanto se construye y queda prendido en UAT (`BR-ACC-002`); apagarlo es sacar `facebook` de `providers` en `app/config.js`. Las cuentas creadas solo con Facebook siguen entrando con "Forgot password" (crean una contraseña sobre el mismo email) y confirman su identidad con Facebook en UC-035 mientras el proveedor siga prendido en Supabase; si se apaga también ahí, confirman con la contraseña que crearon.
 
+### Q-29 — Modelo de cobro después del piloto
+**Pregunta:** ¿cobramos AUD 15 a quien busca por 30 días de conversaciones nuevas, desde una base de unos 50 avisos activos?
+**Lo que haríamos nosotros:** sí, como hipótesis, probándolo antes en la UAT (`DEC-020`) y con cuatro condiciones antes de cobrar de verdad:
+- Medir en el piloto cuántas conversaciones inicia cada persona y en cuántos días, para ver si 30 días es el plazo justo.
+- Contar los 50 avisos en la ciudad donde se cobra, no en todo el país.
+- Que el host nunca pague y que las conversaciones iniciadas sigan gratis al vencer el pase (`BR-PAY-003`).
+- Confirmar con el contador el GST y con el abogado los reembolsos (Q-01).
+
+**Por qué:** cobra en el momento de más intención (el envío) y es simple de explicar, pero hoy no sabemos cuántos mensajes manda una persona ni si vuelve. El riesgo a medir: el chat permite pasar el teléfono (`BR-MSG-004`), y si pasa en el primer mensaje el pase vale menos.
+**Estado (1 Dic):** propuesta de Tomás. Maxi pidió construirlo en la UAT para probarlo lo más real posible.
+
 ## 2. Decisiones de producto
 
 | ID | Fecha | Decisión | Alternativas descartadas | Reglas |
@@ -230,6 +242,7 @@ En features y extras FIFO el "+" va tal cual (`BR-LST-006`).
 | DEC-017 | 3 Nov 2026 | Hasta la salida a producción, el sitio publicado y `swingmate-prod` funcionan como ambiente de prueba (UAT): se pueden cargar datos de prueba y no se invita a usuarios reales. Para abrir se cumple la lista de `infrastructure.md` §8. | Esperar a los textos del abogado para publicar algo | BR-TRU-006, SEC-20 |
 | DEC-018 | 3 Nov 2026 | Mientras se arma el piloto, `swingmate.au` muestra una página Coming Soon indexable que explica SwingMate, con la calculadora de noches, un ejemplo de aviso rotulado "Example" y contacto por Instagram. No junta datos personales, así que no espera a los Términos (`Q-01`). La medición de visitas está en `DEC-019`. | Mantener la landing sin indexar hasta el piloto | BR-TRU-006 |
 | DEC-019 | 3 Nov 2026 | Las visitas de la página Coming Soon se miden con Google Analytics 4, con la misma herramienta que en otros proyectos y sus reportes de origen de tráfico. GA4 carga solo en `swingmate.au`, con el ID de medición puesto en la página, y nunca en una página que tenga la base configurada (cuentas, datos privados o links de un solo uso). Recibe la dirección sin parámetros salvo `utm_*`, sin señales de Google ni anuncios, y solo los eventos de `observability.md` §6. La página muestra un aviso corto de que usa GA4. El funnel del producto sigue en la tabla propia (`DEC-105`). | Tabla propia para todo (`DEC-105`); Cloudflare Web Analytics | SEC-22, BR-ANL-002 |
+| DEC-020 | 1 Dic 2026 | El pase para escribir (`BR-PAY-001` a `BR-PAY-006`) se construye en la UAT con Stripe en modo prueba y arranca apagado. Cobrar de verdad, el umbral para prenderlo y las claves reales esperan a Q-29 y Q-01. | Simulador propio sin Stripe (se ve menos real); esperar al piloto para construirlo | BR-PAY-001, BR-PAY-006, UC-008 |
 
 ## 3. Decisiones técnicas
 

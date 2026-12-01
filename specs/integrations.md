@@ -18,6 +18,7 @@
 | INT-004 | Cloudflare Turnstile | Captcha invisible | Señales del navegador | Gratis | [integrations-captcha.md](./integrations-captcha.md) |
 | INT-005 | OpenStreetMap + Leaflet | Mapa de zona aproximada | Coordenadas del círculo (ya desplazado) en la URL de los tiles | Gratis | [integrations-map.md](./integrations-map.md) |
 | INT-006 | ABS, Suburbs and Localities | Lista de suburbios de Australia con su centro | Nada (importación única) | Gratis | [integrations-suburbs.md](./integrations-suburbs.md) |
+| INT-008 | Stripe (Checkout, modo prueba) | Cobrar el pase para escribir (UAT, `DEC-020`) | Email de quien paga e id interno; la tarjeta la carga la persona en Stripe | Modo prueba gratis; en real, comisión por pago sin costo fijo | [integrations-payments.md](./integrations-payments.md) |
 | INT-007 | Facebook (OAuth) | "Continue with Facebook" (UAT, Q-28) | Nada nuestro; nos devuelve nombre, email y foto | Gratis | [integrations-facebook-signin.md](./integrations-facebook-signin.md) |
 
 ## Reglas transversales
@@ -41,6 +42,7 @@
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Configuración de Auth en Supabase | INT-001 |
 | App ID y App Secret de Facebook | Configuración de Auth en Supabase | INT-007 |
 | `EMAIL_TOKEN_SECRET` | Secretos de Supabase | Tokens de NTF-005 y NTF-006 |
+| `STRIPE_SECRET_KEY` (`sk_test_`), `STRIPE_WEBHOOK_SECRET` | Secretos de Supabase | INT-008 |
 
 ## Items descartados (fase 2)
 
