@@ -169,7 +169,7 @@ Si la tarea introduce contexto nuevo (una regla, un caso de error, un AC, una de
 
 ## 8. Riesgo, revisión y subagentes
 
-> Viene de `malbeldas/prompts` `base/`. Las guardas de `.claude/` bloquean lo prohibido; esta sección dice cuándo usar cada cosa.
+> Viene de `malbeldas/prompts` `base/` (estrategia de agentes con medición, 24/11/2026). Las guardas de `.claude/` bloquean lo prohibido; esta sección dice cuándo usar cada cosa. Lo propio del proyecto está en `.claude/perfil.md`.
 
 **Al empezar cada issue, declarar en el plan el riesgo y el modo.**
 
@@ -184,7 +184,8 @@ Si la tarea introduce contexto nuevo (una regla, un caso de error, un AC, una de
 - **Encargo al revisor:** issue, riesgo, `base <sha> · rama · head <sha>` y áreas tocadas. Una pasada completa; si hubo correcciones, otra solo sobre el diff. Sin pasadas de rutina.
 - **Hallazgos [alta]:** se corrigen, o se decide con el humano, antes del merge.
 - **Cupo del plan:** antes de lanzar un subagente, mirar el uso de la cuenta. Si el semanal va más de 10 puntos por encima de lo transcurrido de la semana, o el de 5 horas pasa del 70 %, solo se revisa R2. Por encima del 90 %, no se lanzan subagentes: se deja el trabajo prolijo y lo pendiente anotado en el issue. R2 nunca se saltea por cupo: el PR espera.
-- **Descripción del PR:** una línea `Riesgo: R? · Revisor: <veredicto> o no aplica · Cupo semanal: <inicio> → <fin>`.
+- **Cola del PR con PR Steward (prueba P-06, desde el 24/11/2026):** en los próximos 2 o 3 PRs, la cola (CI que falla, conflictos, comentarios de revisión) la hace PR Steward desde la sesión de la tarea (`/steward`, o `/ship` al abrir el PR), en lugar del principal o de un implementador. PR Steward nunca aprueba ni mergea: el merge sigue siendo de una persona. Lo que corra en la nube no queda en las transcripciones: anotarlo como `n/d`.
+- **Descripción del PR:** una línea `Riesgo: R? · Modo: directo/delegado · Revisor: <veredicto y sha> / no aplica / pendiente · Cola: steward/manual · Cupo semanal: <inicio> → <fin>`.
 - **Si una guarda bloquea algo,** no se rodea: se reporta.
 
 ## 9. Modelos
