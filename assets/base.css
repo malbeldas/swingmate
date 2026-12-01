@@ -383,7 +383,11 @@ body.has-message-bar .listing-page { padding-bottom: 96px; }
   .admin-layout .pane-hidden-mobile { display: block; }
   .action-form #apply-action { align-self: flex-start; min-width: 200px; }
 }
-.admin-tabs { display: flex; gap: var(--s-2); }
+.admin-tabs { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+/* Admin "Billing" (UC-042). */
+.billing-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s-2) var(--s-4); margin: 0; }
+.billing-facts dt { color: var(--text-2); }
+.billing-facts dd { margin: 0; font-weight: 600; }
 .admin-tabs a { padding: var(--s-2) var(--s-4); border-radius: var(--r-pill); font-weight: 600; color: var(--navy); text-decoration: none; min-height: 40px; display: inline-flex; align-items: center; }
 .admin-tabs a[aria-current='page'] { background: var(--navy); color: var(--cream); }
 .admin-tabs a:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }

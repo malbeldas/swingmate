@@ -2,6 +2,7 @@
 // (UC-005) and notifications (BR-MAIL-001). Texts from the prototype's account screen
 // (frontend-migration.md), alerts (UC-006) and privacy and data (UC-035).
 import { initEvents } from '../events.js';
+import { PASS_TEXTS, formatPassEnd } from '../../core/billing.js';
 import { getClient } from '../db.js';
 import { deleteOwnRoster, getOwnProfile, getOwnRoster, getSessionUser, onAuthChange, photoUrl, saveOwnRoster } from '../session.js';
 import { openRosterPicker, rosterLegend, weekGrid } from '../ui/roster-picker.js';
@@ -336,6 +337,14 @@ let shownUserId = null;
 
 // AC-035-1: once the account is gone, the page says so and the session is cleared on this device.
 // shownUserId goes first, so the sign-out doesn't redraw the page as "Log in".
+// UC-008 A2: the message pass, shown while billing is on or while the person has one.
+function passSection(billing) {
+  if (!billing || (billing.mode !== 'on' && !billing.pass_ends_at)) return null;
+  return el('section', { class: 'card stack-tight', id: 'message-pass', 'aria-labelledby': 'message-pass-title' },
+    el('h2', { id: 'message-pass-title' }, 'Message pass'),
+    el('p', { id: 'message-pass-line' }, PASS_TEXTS.accountLine(formatPassEnd(billing.pass_ends_at))));
+}
+
 async function renderDeleted() {
   shownUserId = null;
   await signOutHere();
@@ -356,13 +365,13 @@ async function start() {
   }
   const db = await getClient();
   const { data: prefs } = await db.from('notification_preferences').select('new_messages, alerts, reminders').eq('user_id', user.id).maybeSingle();
-  const [{ rows: listings }, { rows: saved }, { rows: alerts }] = await Promise.all([loadPlaces(), loadSavedHomes(), loadAlerts()]);
+  const [{ rows: listings }, { rows: saved }, { rows: alerts }, { data: billing }] = await Promise.all([loadPlaces(), loadSavedHomes(), loadAlerts(), db.rpc('billing_status')]);
   const ctx = { user, profile, roster, prefs, listings, saved, alerts, onDeleted: renderDeleted, suburbText: await suburbLabel(profile.base_suburb_id), photoUrl: await photoUrl(profile.photo_path) };
   // UC-022: "My places" for hosts, and for anyone who already has a listing or a draft.
   const hosting = profile.is_hosting || listings.length > 0;
   ctx.hosting = hosting;
   main.replaceChildren(...[
-    profileSection(ctx), hosting && placesSection(ctx), rosterSection(ctx), savedSection(ctx), alertsSection(ctx), hosting && messageRuleSection(ctx),
+    profileSection(ctx), passSection(billing), hosting && placesSection(ctx), rosterSection(ctx), savedSection(ctx), alertsSection(ctx), hosting && messageRuleSection(ctx),
     notificationsSection(ctx), privacySection(ctx),
   ].filter(Boolean));
   if (['#notifications', '#listings', '#saved', '#alerts', '#privacy'].includes(location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView();

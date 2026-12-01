@@ -11,6 +11,8 @@ import { about, calendar, gallery, locationSection } from '../ui/listing-detail.
 import { openAuthSheet } from '../ui/auth-sheet.js';
 import { openPhoneSheet } from '../ui/phone-verify.js';
 import { openReportSheet } from '../ui/report-sheet.js';
+import { openPassSheet } from '../ui/pass-sheet.js';
+import { PASS_TEXTS, formatPassEnd, returnState } from '../../core/billing.js';
 import { loadSaved, saveButton } from '../ui/save-button.js';
 import { REPORT_TEXTS } from '../../core/moderation.js';
 import {
@@ -37,7 +39,8 @@ const dates = readSearchParams(params); // the stay carried from the results, if
 const state = { listing: null, roster: null, user: null };
 // The message box (UC-004): what is written, and where the send stands.
 // box.stage: 'edit' | 'sending' | 'sent' | 'closed' (the listing stopped taking messages, UC-004 E1).
-const box = { draft: null, stage: 'edit', error: '', confirm: false, sent: null };
+// box.notice: a line about the message pass (UC-008 step 6); box.passPending: still confirming it.
+const box = { draft: null, stage: 'edit', error: '', confirm: false, sent: null, notice: '', passPending: false };
 
 function gone() {
   document.title = 'Home not available · SwingMate';
@@ -146,6 +149,8 @@ function messageBox(l) {
         el('label', { class: 'field' }, 'Move out', checkOut))),
     conflict,
     el('label', { class: 'field' }, 'Message', text, counter),
+    box.notice && el('p', { class: 'notice', id: 'message-pass', role: 'status' }, box.notice,
+      box.passPending && el('button', { type: 'button', class: 'btn-text', id: 'pass-check', onclick: () => waitForPass(3) }, PASS_TEXTS.checkAgain)),
     box.confirm && !box.error && el('p', { class: 'notice', id: 'message-confirm', role: 'status' }, MSG_TEXTS.confirm),
     el('p', { class: 'form-error', id: 'message-error', role: 'alert', hidden: !box.error }, box.error),
     !closed && el('button', { type: 'button', class: 'btn btn-primary btn-block', id: 'send-message', disabled: sending, onclick: send },
@@ -215,6 +220,16 @@ async function send() {
           send();
         },
       });
+    }
+    // UC-008, BR-PAY-003: billing is on and this new conversation needs a pass. The draft stays.
+    if (data.reason === 'pass') {
+      box.stage = 'edit';
+      box.error = '';
+      await renderBox();
+      const { data: status } = await db.rpc('billing_status');
+      if (status) return openPassSheet({ status, listingId });
+      box.error = PASS_TEXTS.unavailable;
+      return renderBox('#send-message');
     }
     // UC-004 E1: the listing stopped taking messages; the text stays so it can be copied.
     box.stage = data.reason === 'inactive' || data.reason === 'owner' ? 'closed' : 'edit';
@@ -290,6 +305,41 @@ async function render() {
   messageBar(view, l);
 }
 
+// UC-008 step 6: back from Stripe. The pass appears when Stripe's webhook arrives, usually in a
+// few seconds; the page asks for up to 30 s, then offers "Check again" (UC-008 E2).
+async function waitForPass(tries = 15) {
+  const db = await getClient();
+  for (let i = 0; i < tries; i++) {
+    const { data } = await db.rpc('billing_status');
+    if (data?.pass_ends_at) {
+      box.notice = PASS_TEXTS.active(formatPassEnd(data.pass_ends_at));
+      box.passPending = false;
+      box.error = '';
+      box.confirm = Boolean(state.user && box.draft?.pending);
+      return renderBox('#send-message');
+    }
+    if (i < tries - 1) await new Promise((r) => { setTimeout(r, 2000); });
+  }
+  box.notice = PASS_TEXTS.confirming;
+  box.passPending = true;
+  return renderBox();
+}
+
+async function passReturn() {
+  const back = returnState(params.get('pass'));
+  if (!back) return;
+  const url = new URL(location.href);
+  url.searchParams.delete('pass');
+  history.replaceState(null, '', url);
+  if (back === 'cancelled') { // UC-008 E1
+    box.error = PASS_TEXTS.cancelled;
+    return renderBox('#send-message');
+  }
+  box.notice = PASS_TEXTS.confirming;
+  await renderBox();
+  return waitForPass();
+}
+
 function goToBox(e) {
   e.preventDefault();
   document.getElementById('message-box')?.scrollIntoView({ block: 'start' });
@@ -361,6 +411,7 @@ async function init() {
   await savedReady;
   await render();
   trackEvent('listing_viewed', { listing_id: listingId, ...(state.fitClass && { fit_class: state.fitClass }) });
+  passReturn();
   // Logging in or out from the header changes who the box sends as.
   onAuthChange((event, who) => {
     if (event === 'SIGNED_IN' && who && who.id !== state.user?.id) loadSaved(who);
