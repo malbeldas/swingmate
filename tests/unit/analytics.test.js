@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import {
   BROWSER_EVENTS, checkEvent, CLIENT_ERROR_MAX, EVENTS, SERVER_EVENTS, scrubErrorMessage, shouldLoadGa, gaPageLocation, checkGaEvent, GA_EVENTS,
 } from '../../core/analytics.js';
@@ -22,7 +22,7 @@ function catalogFromSpec() {
 
 test('BR-ANL-001 the event catalog matches observability.md §2', () => {
   const spec = catalogFromSpec();
-  assert.equal(Object.keys(spec).length, 30);
+  assert.equal(Object.keys(spec).length, 33);
   assert.deepEqual(Object.keys(EVENTS).sort(), Object.keys(spec).sort());
   for (const [name, props] of Object.entries(spec)) assert.deepEqual([...EVENTS[name]].sort(), [...props].sort(), name);
 });
@@ -105,12 +105,23 @@ function sqlList(sql, marker) {
   return [...sql.slice(open, close).matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort();
 }
 
+// The newest migration that says it: a later one may replace the CHECK or the P-26 policy.
+function latestList(marker) {
+  const dir = new URL('../../supabase/migrations/', import.meta.url);
+  const files = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort().reverse();
+  for (const f of files) {
+    const sql = readFileSync(new URL(f, dir), 'utf8');
+    const at = sql.lastIndexOf(marker);
+    if (at >= 0) return sqlList(sql.slice(at), marker);
+  }
+  return [];
+}
+
 test('BR-ANL-001 and P-26 the base knows the same events, and the browser writes only its own', () => {
-  const sql = readFileSync(new URL('../../supabase/migrations/20261116090000_analytics.sql', import.meta.url), 'utf8');
-  assert.deepEqual(sqlList(sql, 'name text not null check'), Object.keys(EVENTS).sort());
-  assert.deepEqual(sqlList(sql, '"P-26 analytics_events browser events"'), [...BROWSER_EVENTS].sort());
+  assert.deepEqual(latestList('analytics_events_name_check check'), Object.keys(EVENTS).sort());
+  assert.deepEqual(latestList('create policy "P-26 analytics_events browser events"'), [...BROWSER_EVENTS].sort());
   for (const name of SERVER_EVENTS) assert.ok(EVENTS[name], name);
-  assert.equal(BROWSER_EVENTS.length + SERVER_EVENTS.length, 30);
+  assert.equal(BROWSER_EVENTS.length + SERVER_EVENTS.length, 33);
 });
 
 test('BR-ANL-002 a uuid with long runs of digits is an id, not a phone number', () => {

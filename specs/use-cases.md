@@ -21,6 +21,7 @@
 | UC-005 | Quien busca | Guardar un aviso |
 | UC-006 | Quien busca | Crear una alerta |
 | UC-007 | Quien busca | Responder la pregunta de resultado |
+| UC-008 | Quien busca | Comprar el pase para escribir (UAT) |
 | UC-020 | Host | Publicar un aviso |
 | UC-021 | Host | Verificar el celular |
 | UC-022 | Host | Gestionar avisos y calendario |
@@ -34,6 +35,7 @@
 | UC-035 | Usuario | Descargar o eliminar sus datos |
 | UC-040 | Admin | Moderar reportes |
 | UC-041 | Admin | Buscar usuarios y avisos |
+| UC-042 | Admin | Prender o apagar el cobro (UAT) |
 | UC-050 | Sistema | Avisar mensajes nuevos |
 | UC-051 | Sistema | Recordar al host que no respondió |
 | UC-052 | Sistema | Preguntar el resultado |
@@ -178,6 +180,7 @@
 4. Si no tiene sesión, se guarda el borrador (`BR-ACC-005`) y se abre el registro (UC-030).
 5. Si falta perfil mínimo, se pide (`BR-ACC-003`).
 6. Si el host exige celular y no lo tiene, se pide verificarlo (`BR-TRU-004`).
+6b. Si el cobro está prendido, la conversación es nueva y no tiene pase vigente, se ofrece el pase (UC-008, `BR-PAY-003`).
 7. Vuelve al aviso con el borrador y confirma.
 8. El sistema crea la conversación o agrega a la existente (`BR-MSG-001`) con las fechas y el resumen del roster.
 9. Muestra "Message sent" con un link a la conversación y sugiere completar foto, bio y celular (`BR-ACC-004`).
@@ -205,8 +208,9 @@
 - AC-004-5: un segundo mensaje sobre el mismo aviso no crea otra conversación.
 - AC-004-6: con el aviso en "Only people with a verified phone", sin celular verificado no se envía y se ofrece verificarlo sin perder el texto.
 - AC-004-7: una cuenta de menos de 7 días no puede iniciar más de 10 conversaciones en un día.
+- AC-004-8: con el cobro prendido y sin pase vigente, una conversación nueva no se crea; un mensaje en una conversación existente sí se envía.
 
-**Reglas referenciadas:** BR-ACC-003, BR-ACC-005, BR-MSG-001, BR-MSG-002, BR-MSG-003, BR-MSG-006, BR-MSG-007, BR-TRU-004, BR-LST-008.
+**Reglas referenciadas:** BR-ACC-003, BR-ACC-005, BR-MSG-001, BR-MSG-002, BR-MSG-003, BR-MSG-006, BR-MSG-007, BR-TRU-004, BR-LST-008, BR-PAY-003.
 
 ---
 
@@ -292,6 +296,49 @@
 - AC-007-2: la pregunta no se vuelve a enviar para la misma conversación.
 
 **Reglas referenciadas:** BR-MAIL-003.
+
+---
+
+## UC-008 — Comprar el pase para escribir (UAT)
+
+**Actor:** quien busca.
+
+**Precondiciones:**
+- El cobro está prendido (`BR-PAY-001`).
+- Tiene sesión y perfil mínimo (`BR-ACC-003`).
+
+**Flujo principal:**
+1. Al tocar "Send" en un aviso sin conversación previa, se abre "Message any host for 30 days" con el precio ("A$15, one payment, no auto-renew") y "Get a pass" (`BR-PAY-002`).
+2. Toca "Get a pass". El borrador queda guardado (`BR-ACC-005`).
+3. La web pide a la Edge Function `checkout` una sesión de Stripe Checkout y lo lleva a la página de Stripe.
+4. Paga con tarjeta. En la UAT, con las tarjetas de prueba de Stripe.
+5. Stripe avisa al webhook; el sistema crea el pase (`BR-PAY-004`).
+6. Vuelve al aviso con el borrador. La web espera a que el pase aparezca (hasta 30 s) y muestra "Pass active until 31 Dec".
+7. Confirma el envío y sigue en UC-004 paso 8.
+
+**Flujos alternativos:**
+- **A1 — Ya tiene pase vigente:** no ve el paso 1; envía directo.
+- **A2 — Mirar el pase:** en "My account" ve "Message pass: active until 31 Dec" o "No pass".
+
+**Casos de error:**
+- **E1 — Cancela o falla el pago:** vuelve con el borrador y "Payment didn't go through. You haven't been charged."
+- **E2 — El webhook tarda más de 30 s:** "We're confirming your payment. This can take a minute." con "Check again"; el borrador no se pierde.
+- **E3 — Clave de Stripe en modo real:** la función no crea el pago (`BR-PAY-006`) y se muestra "Payments aren't available right now."
+
+**Postcondiciones:**
+- Existe un pase `paid` con fecha de fin.
+- Se registran `pass_offer_shown`, `checkout_started` y `pass_purchased`.
+
+**Criterios de aceptación:**
+- AC-008-1: sin pase, con el cobro prendido, "Send" en un aviso nuevo muestra la oferta y no crea la conversación.
+- AC-008-2: un pase se crea solo con un evento de Stripe con firma válida; un evento sin firma o con firma falsa se rechaza y no crea nada.
+- AC-008-3: el mismo evento recibido dos veces crea un solo pase.
+- AC-008-4: después del pago, el borrador vuelve cargado y se envía con un toque.
+- AC-008-5: un pase vence a los 30 días; después, una conversación nueva vuelve a pedir pase y las existentes siguen.
+- AC-008-6: la función de checkout rechaza una clave `sk_live_`.
+- AC-008-7: el host nunca ve la oferta ni necesita pase para responder.
+
+**Reglas referenciadas:** BR-PAY-001, BR-PAY-002, BR-PAY-003, BR-PAY-004, BR-PAY-006, BR-ACC-005.
 
 ---
 
@@ -702,6 +749,30 @@ Cada paso muestra "Step N of 5" y un consejo corto que se puede cerrar (`DEC-016
 - AC-041-1: la búsqueda de admin no muestra el contenido de mensajes.
 
 **Reglas referenciadas:** BR-ADM-001, BR-ADM-002.
+
+---
+
+## UC-042 — Prender o apagar el cobro (UAT)
+
+**Actor:** admin.
+
+**Precondiciones:**
+- Rol admin.
+
+**Flujo principal:**
+1. En el panel, abre "Billing".
+2. Ve el estado (`Off` u `On`), el precio y los días del pase, la cantidad de avisos activos y los pases vigentes.
+3. Toca "Turn on" o "Turn off" y confirma.
+4. El cambio queda con fecha y quién lo hizo.
+
+**Casos de error:**
+- **E1 — No es admin:** la RPC rechaza el cambio.
+
+**Criterios de aceptación:**
+- AC-042-1: solo un admin puede cambiar el estado; un usuario común recibe un error y el estado no cambia.
+- AC-042-2: con el cobro apagado, nadie ve la oferta del pase.
+
+**Reglas referenciadas:** BR-PAY-001.
 
 ---
 

@@ -25,6 +25,7 @@
 11. Administración (ADM)
 12. Privacidad (PRV)
 13. Analytics (ANL)
+13b. Pase para escribir (PAY)
 14. Fuera de scope
 
 ---
@@ -45,6 +46,7 @@
 | Administración | `BR-ADM` | Moderación |
 | Privacidad | `BR-PRV` | Datos personales, retención y acceso |
 | Analytics | `BR-ANL` | Qué se mide y qué nunca se mide |
+| Pase | `BR-PAY` | El pase pago para escribir a hosts (UAT, `DEC-020`) |
 
 **Convención de fechas.** Todo cálculo trabaja con noches en la zona horaria del aviso (`BR-AVL-005`). "Hoy" es la fecha local de esa zona.
 
@@ -336,6 +338,7 @@ Son opcionales: estadía mínima, quiénes viven y cuántos en roster, minutos a
 - Se borran el perfil, el roster, las fotos, los guardados y las alertas.
 - Sus avisos pasan a `removed`.
 - En las conversaciones, sus mensajes quedan para la otra persona con el autor "Deleted user".
+- Sus pases quedan sin dueño (`user_id` nulo) con el importe y la fecha, porque son registros de cobro (`BR-PAY-002`).
 
 Los reportes que lo involucran se conservan según `BR-PRV-003`.
 **Excepciones:** con un reporte abierto contra la cuenta, la baja se hace igual, pero los datos del reporte se conservan hasta cerrarlo.
@@ -566,11 +569,57 @@ Los reportes que lo involucran se conservan según `BR-PRV-003`.
 
 ---
 
+## 13b. Pase para escribir (PAY)
+
+Se construye para probar el cobro en la UAT con Stripe en modo prueba (`DEC-020`). Cobrar de verdad espera a `decision-log.md` Q-29 y a los textos del abogado (Q-01).
+
+### BR-PAY-001 — Cobro prendido o apagado
+**Aplica a:** todo el producto.
+**Condición:** siempre.
+**Comportamiento:** el cobro tiene dos estados, `off` y `on`, que cambia un admin (UC-042). Con `off` nadie paga y todo funciona como sin esta sección. Arranca en `off`.
+**Excepciones:** ninguna.
+**Estado:** la idea es prenderlo con una base de unos 50 avisos activos (Tomás, 1 Dic 2026); el umbral lo deciden los dos socios mirando los datos, no se calcula solo.
+
+### BR-PAY-002 — Qué es el pase
+**Aplica a:** quien busca.
+**Condición:** paga el pase.
+**Comportamiento:** el pase cuesta AUD 15, precio final, y dura 30 días desde el pago. Permite iniciar todas las conversaciones que quiera con hosts. No se renueva solo: al vencer, se vuelve a comprar si hace falta. El precio y los días se guardan en la configuración del cobro (`billing_settings`), no en el código.
+**Excepciones:** si compra con un pase vigente, el nuevo empieza cuando vence el anterior.
+**Estado:** precio y duración son la propuesta de Tomás (1 Dic 2026); el GST lo confirma el contador.
+
+### BR-PAY-003 — Qué exige el pase
+**Aplica a:** consultas.
+**Condición:** el cobro está `on`.
+**Comportamiento:** hace falta un pase vigente para iniciar una conversación nueva (`start_conversation`). Seguir una conversación ya iniciada nunca exige pase, aunque el pase haya vencido. El host nunca paga, ni para responder ni para publicar. Ver avisos, fit y la ficha pública del host (`BR-TRU-002`) no exige pase.
+**Excepciones:** ninguna.
+**Estado:** que las conversaciones iniciadas sigan gratis y que el host no pague es propuesta nuestra.
+
+### BR-PAY-004 — Cómo se paga
+**Aplica a:** pago.
+**Condición:** quien busca toca "Get a pass".
+**Comportamiento:** el pago se hace en Stripe Checkout, en la página de Stripe. SwingMate nunca ve ni guarda datos de tarjeta. El pase se crea solo cuando Stripe confirma el pago al webhook firmado (`SEC-28`); volver a la web desde Stripe no alcanza. El borrador del mensaje sobrevive al pago igual que al registro (`BR-ACC-005`).
+**Excepciones:** si el pago falla o se cancela, vuelve al aviso con el borrador y "Payment didn't go through. You haven't been charged."
+
+### BR-PAY-005 — Reembolso
+**Aplica a:** pago.
+**Condición:** un admin reembolsa en Stripe.
+**Comportamiento:** el pase se marca `refunded` y vence en ese momento. Las conversaciones ya iniciadas siguen (`BR-PAY-003`). Un pase comprado después, que esperaba su turno, conserva sus fechas.
+**Excepciones:** ninguna.
+**Estado:** cuándo corresponde reembolsar (por ejemplo, si ningún host responde) lo define el abogado con la ACL (Q-01).
+
+### BR-PAY-006 — Solo modo prueba
+**Aplica a:** pago.
+**Condición:** hasta que los socios cierren Q-29.
+**Comportamiento:** Stripe funciona solo con claves de prueba (`sk_test_`). La función de checkout rechaza una clave `sk_live_` y no crea el pago.
+**Excepciones:** ninguna.
+
+---
+
 ## 14. Fuera de scope
 
 Estas reglas **no** existen en v0.1. Si un issue las necesita, primero se propone el cambio acá.
 
-- Pagos, reservas, cobro de bond, comisiones o suscripciones.
+- Pagos de renta, reservas, cobro de bond, comisiones o suscripciones con renovación automática. El pase de §13b se construye para la UAT (`DEC-020`).
 - Bloqueo u ocultamiento automático de datos de contacto en el chat.
 - Verificación de identidad con documento (greenID, FrankieOne, Stripe Identity).
 - Reseñas o puntajes entre usuarios.

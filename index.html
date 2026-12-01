@@ -68,6 +68,10 @@
             <label class="field">To
               <input type="date" name="checkOut" aria-describedby="home-dates-error">
             </label>
+            <!-- UC-001 step 3: optionally the roster (UC-002), preloaded when the person has one saved. -->
+            <div class="field search-roster"><span>Your roster <span class="text-2">(optional)</span></span>
+              <button type="button" class="btn btn-secondary roster-btn" id="home-roster-btn"><span id="home-roster-summary">Add my roster</span></button>
+            </div>
             <button type="submit" class="btn btn-primary">Search homes</button>
             <span class="form-error home-dates-error" id="home-dates-error" role="alert" hidden></span>
             <!-- UC-002 A0 (DEC-016): the guided way in, roster first. -->

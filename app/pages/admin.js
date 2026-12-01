@@ -8,6 +8,8 @@ import { openAuthSheet } from '../ui/auth-sheet.js';
 import { getSessionUser, onAuthChange } from '../session.js';
 import { createFinder } from './admin-find.js';
 import { createMetrics } from './admin-metrics.js';
+import { createBilling } from './admin-billing.js';
+import { BILLING_TEXTS } from '../../core/billing.js';
 import { METRIC_TEXTS } from '../../core/analytics.js';
 import {
   SEARCH_TEXTS, ACTION_LABELS, ADMIN_TEXTS, REPORT_REASONS, actResultText, actionIssue, adminActions, adminQueue, ageText, isAdmin,
@@ -124,14 +126,15 @@ function detailSection() {
     actionForm(g));
 }
 
-// Reports (UC-040), Find (UC-041) and Metrics (#29), as tabs of the same page.
+// Reports (UC-040), Find (UC-041), Metrics (#29) and Billing (UC-042), as tabs of the same page.
 function tabs() {
   const current = state.view === 'record' ? 'find' : state.view;
   const tab = (href, id, view, text) => el('a', { href, id, 'aria-current': current === view ? 'page' : null }, text);
   return el('nav', { class: 'admin-tabs', 'aria-label': 'Admin' },
     tab('#', 'tab-reports', 'reports', ADMIN_TEXTS.title),
     tab('#find', 'tab-find', 'find', SEARCH_TEXTS.tab),
-    tab('#metrics', 'tab-metrics', 'metrics', METRIC_TEXTS.tab));
+    tab('#metrics', 'tab-metrics', 'metrics', METRIC_TEXTS.tab),
+    tab('#billing', 'tab-billing', 'billing', BILLING_TEXTS.tab));
 }
 
 function render(focus) {
@@ -139,6 +142,7 @@ function render(focus) {
   if (state.view === 'find') content = finder.searchView();
   else if (state.view === 'record') content = finder.recordView();
   else if (state.view === 'metrics') content = metrics.view();
+  else if (state.view === 'billing') content = billing.view();
   else {
     const open = Boolean(state.openId);
     content = el('div', { class: `admin-layout${open ? ' has-open' : ''}` },
@@ -151,6 +155,7 @@ function render(focus) {
 
 const finder = createFinder(render);
 const metrics = createMetrics(render);
+const billing = createBilling(render);
 
 // ---------------------------------------------------------------------------------------------
 // Data
@@ -267,6 +272,11 @@ async function route() {
   if (hash.has('metrics')) {
     state.view = 'metrics';
     return metrics.load();
+  }
+  if (hash.has('billing')) {
+    state.view = 'billing';
+    render();
+    return billing.load();
   }
   state.view = 'reports';
   if (from !== 'reports') {

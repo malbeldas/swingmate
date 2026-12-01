@@ -28,6 +28,7 @@ export const TEXTS = {
   phone: 'This host only takes messages from people with a verified mobile',
   dailyLimit: 'You’ve messaged 10 hosts today. You can message more tomorrow.',
   hourlyLimit: 'You’re sending messages too fast. Try again in a few minutes.',
+  pass: 'You need a message pass to start a new conversation.',
   // The message box on the listing detail (UC-004; texts from the prototype, frontend-migration.md).
   dates: 'Add your move-in and move-out dates.',
   checkIn: 'Move-in has to be between today and a year from now.',
@@ -98,6 +99,8 @@ export function canStartConversation(ctx) {
   if (ctx.datesOk === false) return { ok: false, reason: 'dates' };
   if (ctx.hasConversation) return { ok: true, append: true };
   if (dailyLimitReached(ctx)) return { ok: false, reason: 'dailyLimit' };
+  // BR-PAY-003: with billing on, a new conversation needs a pass; an existing one never does.
+  if (ctx.billingOn && !ctx.hasActivePass) return { ok: false, reason: 'pass' };
   return { ok: true, append: false };
 }
 

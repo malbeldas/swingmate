@@ -435,6 +435,14 @@ deno_version = 2
 
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
+# Local Supabase and CI only: the webhook secret the E2E sign their fake Stripe events with. It is
+# public, so stripe-webhook refuses it outside the local base (SEC-28, _shared/stripe.js).
+[edge_runtime.secrets]
+STRIPE_WEBHOOK_SECRET = "whsec_local_e2e_only"
+
+# Stripe calls the webhook without a user session; its door is the Stripe signature (SEC-28).
+[functions.stripe-webhook]
+verify_jwt = false
 
 [analytics]
 enabled = true

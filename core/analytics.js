@@ -35,6 +35,9 @@ export const EVENTS = {
   listing_published: [...ids, 'availability_type', 'n_photos'],
   availability_exception_added: [...ids, 'n_nights'],
   calendar_confirmed: [...ids, 'source'],
+  pass_offer_shown: [...ids],
+  checkout_started: [...ids],
+  pass_purchased: ['pass_days'],
   report_created: ['target_type', 'reason'],
   user_blocked: [],
   outcome_asked: [...conv],
@@ -62,7 +65,7 @@ export const ENUMS = {
 // 20261116090000_analytics.sql, P-26): they count even when a script is blocked or a tab closes.
 export const SERVER_EVENTS = [
   'signup_completed', 'phone_verified', 'conversation_started', 'message_sent', 'first_reply_received',
-  'listing_created', 'listing_published', 'report_created', 'user_blocked', 'outcome_asked',
+  'listing_created', 'listing_published', 'report_created', 'user_blocked', 'outcome_asked', 'pass_purchased',
 ];
 export const BROWSER_EVENTS = Object.keys(EVENTS).filter((name) => !SERVER_EVENTS.includes(name));
 

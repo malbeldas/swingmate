@@ -2,7 +2,7 @@
 // the newest homes around Perth. Runs against the local Supabase and supabase/seed.sql (local and
 // CI only, BR-TRU-006). Needs `supabase start` and `npm run local:config`, which CI runs first.
 import { test, expect } from '@playwright/test';
-import { requireLocalSupabase } from './auth-helpers.js';
+import { PASSWORD, createMember, requireLocalSupabase, sheet, uniqueEmail } from './auth-helpers.js';
 
 test.beforeAll(requireLocalSupabase);
 
@@ -66,4 +66,57 @@ test('BR-FIT-006 the home lists published homes around Perth, newest first, link
   await expect(homes.locator('#homes-all')).toHaveAttribute('href', 'search.html?place=51230&radius=50');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('UC-001 step 3 the home search takes an optional roster and the results use it', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  const form = page.locator('#home-search');
+  await expect(form.locator('#home-roster-summary')).toHaveText('Add my roster');
+  await form.getByRole('button', { name: 'Add my roster' }).click();
+  const picker = page.locator('#roster-picker');
+  await picker.getByRole('button', { name: '14 : 7' }).click();
+  await picker.getByRole('button', { name: 'Save roster' }).click();
+  await expect(picker).toBeHidden();
+  await expect(form.locator('#home-roster-summary')).toHaveText(/^14:7 · next swing \w{3} \d{1,2} \w{3} · Edit$/);
+
+  // No dates: the roster sets the nights (BR-SRC-001), so the results page shows the same roster.
+  await form.getByLabel('Location').fill('Baldivis, WA');
+  await form.getByRole('button', { name: 'Search homes' }).click();
+  await expect(page.locator('#results-heading')).toHaveText(/near Baldivis, WA/);
+  await expect(page.locator('#roster-summary')).toHaveText(/^14:7 · next swing .* · Edit$/);
+  await expect(page.locator('#first-visit')).toBeHidden(); // AC-002-5
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
+test('UC-001 step 3 with a session the home saves the roster to the account and preloads it', async ({ page, request }, testInfo) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const email = uniqueEmail(testInfo, 'home-roster');
+  await createMember(request, email);
+  await page.goto('/');
+  await page.locator('#account').getByRole('button', { name: 'Log in', exact: true }).click();
+  await sheet(page).getByLabel('Email').fill(email);
+  await sheet(page).getByLabel('Password').fill(PASSWORD);
+  await sheet(page).getByRole('button', { name: 'Log in', exact: true }).click();
+  await expect(sheet(page)).toBeHidden();
+
+  const form = page.locator('#home-search');
+  await form.getByRole('button', { name: 'Add my roster' }).click();
+  const picker = page.locator('#roster-picker');
+  await picker.getByRole('button', { name: '8 : 6' }).click();
+  await picker.getByRole('button', { name: 'Save roster' }).click();
+  await expect(picker).toBeHidden();
+  await expect(form.locator('#home-roster-summary')).toHaveText(/^8:6 · next swing .* · Edit$/);
+
+  // In the account (P-05), not in the tab: a fresh tab of the same session still has it.
+  const other = await page.context().newPage();
+  await other.goto('/');
+  await expect(other.locator('#home-roster-summary')).toHaveText(/^8:6 · next swing .* · Edit$/);
+  await other.goto('/account.html');
+  await expect(other.locator('#account-main #roster-summary')).toContainText('8:6 · next swing');
+  expect(errors).toEqual([]);
 });

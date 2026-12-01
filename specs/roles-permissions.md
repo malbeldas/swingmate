@@ -75,6 +75,10 @@ Leyenda: ✅ permitido · ❌ no permitido · *(cond.)* permitido con la condici
 | P-30 | Storage `avatars` | subir / borrar | ❌ | ❌ | ✅ *(su carpeta)* | — | ✅ | — |
 | P-31 | `phone_code_events` | leer / escribir | ❌ | ❌ | ❌ | — | ❌ *(solo las funciones de la base)* | SEC-09 |
 | P-32 | `alert_deliveries` | leer / escribir | ❌ | ❌ | ❌ | — | ❌ *(solo la Edge Function `alerts`)* | UC-053 |
+| P-33 | `seeker_passes` | leer | ❌ | ❌ | ✅ | — | ✅ | BR-PAY-002 |
+| P-34 | `seeker_passes` | crear / editar | ❌ | ❌ | ❌ *(solo `grant_pass` y `refund_pass` desde el webhook)* | — | ❌ | BR-PAY-004 |
+| P-35 | `billing_settings` | leer | Solo vía `billing_status` | ← | — | — | ✅ | BR-PAY-001 |
+| P-36 | `billing_settings` | editar | ❌ | ❌ | — | — | Solo vía `set_billing_mode` | BR-PAY-001 |
 
 ## 4. Funciones con permisos elevados
 
@@ -84,7 +88,11 @@ Son `security definer` porque leen datos que el usuario no puede leer directo. C
 |---|---|---|---|
 | `search_listings` | anon, user | Nada; solo devuelve avisos `active` | `listing_private`, email, teléfono, roster crudo del host |
 | `get_listing` | anon, user | Aviso visible según `BR-LST-002`; el dueño ve también su borrador | Lo mismo |
-| `start_conversation` | user | `BR-ACC-003`, `BR-MSG-001/002/006/007`, `BR-TRU-004`, `BR-LST-008` | — |
+| `start_conversation` | user | `BR-ACC-003`, `BR-MSG-001/002/006/007`, `BR-TRU-004`, `BR-LST-008`, `BR-PAY-003` | — |
+| `billing_status` | anon, user | Nada; el pase solo de quien llama | Pases de otras personas |
+| `set_billing_mode` | admin | `is_admin()` | — |
+| `grant_pass`, `refund_pass` | service (Edge `stripe-webhook`) | Firma de Stripe verificada antes de llamar (`SEC-28`) | — |
+| Edge `checkout` | user | Sesión vigente, perfil mínimo, cobro `on`, clave `sk_test_` (`BR-PAY-006`) | Claves de Stripe |
 | `inquirer_card` | user | Que sea el host de esa conversación | Email, teléfono |
 | `publish_listing` | owner | `BR-LST-001/003/007` | — |
 | Edge `admin-*` | admin | `is_admin()` y nota no vacía | — |

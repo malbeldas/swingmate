@@ -63,6 +63,9 @@ Propiedades permitidas: solo las de la tabla. Nunca texto de mensajes, nombres, 
 | `listing_published` | Pasa a active por primera vez | `listing_id`, `availability_type`, `n_photos` |
 | `availability_exception_added` | El host bloquea o abre noches | `listing_id`, `n_nights` |
 | `calendar_confirmed` | El host confirma su calendario | `listing_id`, `source` (`email`, `web`) |
+| `pass_offer_shown` | Se muestra la oferta del pase (UC-008) | `listing_id` |
+| `checkout_started` | Se toca "Get a pass" y se va a Stripe | `listing_id` |
+| `pass_purchased` | Se crea un pase (lo registra `grant_pass`) | `pass_days` |
 | `report_created` | Reporte enviado | `target_type`, `reason` |
 | `user_blocked` | Bloqueo | — |
 | `outcome_asked` | Sale la pregunta de resultado | `conversation_id` |

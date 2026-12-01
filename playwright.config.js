@@ -2,6 +2,8 @@
 import { defineConfig } from '@playwright/test';
 
 const PORT = 4173;
+const MOBILE = { viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+const DESKTOP = { viewport: { width: 1280, height: 800 } };
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -15,9 +17,13 @@ export default defineConfig({
     timezoneId: 'Australia/Perth',
     trace: 'retain-on-failure',
   },
+  // Billing (UC-042) is one switch for the whole base, so its tests run alone after everything else
+  // and turn it off again; the rest never see it on.
   projects: [
-    { name: 'mobile', use: { viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
-    { name: 'desktop', use: { viewport: { width: 1280, height: 800 } } },
+    { name: 'mobile', testIgnore: /billing\.spec\.js/, use: MOBILE },
+    { name: 'desktop', testIgnore: /billing\.spec\.js/, use: DESKTOP },
+    { name: 'billing-mobile', testMatch: /billing\.spec\.js/, dependencies: ['mobile', 'desktop'], use: MOBILE },
+    { name: 'billing-desktop', testMatch: /billing\.spec\.js/, dependencies: ['billing-mobile'], use: DESKTOP },
   ],
   webServer: {
     command: `node tests/e2e/server.js ${PORT}`,
