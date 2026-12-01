@@ -67,3 +67,26 @@ test('BR-FIT-006 the home lists published homes around Perth, newest first, link
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('UC-001 step 3 the home search takes an optional roster and the results use it', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  const form = page.locator('#home-search');
+  await expect(form.locator('#home-roster-summary')).toHaveText('Add my roster');
+  await form.getByRole('button', { name: 'Add my roster' }).click();
+  const picker = page.locator('#roster-picker');
+  await picker.getByRole('button', { name: '14 : 7' }).click();
+  await picker.getByRole('button', { name: 'Save roster' }).click();
+  await expect(picker).toBeHidden();
+  await expect(form.locator('#home-roster-summary')).toHaveText(/^14:7 · next swing \w{3} \d{1,2} \w{3} · Edit$/);
+
+  // No dates: the roster sets the nights (BR-SRC-001), so the results page shows the same roster.
+  await form.getByLabel('Location').fill('Baldivis, WA');
+  await form.getByRole('button', { name: 'Search homes' }).click();
+  await expect(page.locator('#results-heading')).toHaveText(/near Baldivis, WA/);
+  await expect(page.locator('#roster-summary')).toHaveText(/^14:7 · next swing .* · Edit$/);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});

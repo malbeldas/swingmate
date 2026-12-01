@@ -501,6 +501,8 @@ body.has-message-bar .listing-page { padding-bottom: 96px; }
 .soon-banner { margin: 0; background: var(--navy); color: var(--cream); text-align: center; font-size: var(--t-small); line-height: var(--t-small-lh); font-weight: 600; padding: var(--s-1) var(--s-4); }
 .home-search { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-3); padding: var(--s-4); align-items: end; }
 .home-search .search-place, .home-search .btn, .home-search .home-dates-error { grid-column: 1 / -1; }
+.home-search .search-roster { grid-column: 1 / -1; }
+.home-search .search-roster .roster-btn { height: 48px; }
 .home-search .field input { width: 100%; min-width: 0; height: 48px; box-sizing: border-box; }
 .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); }
 .home-cards { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); }
@@ -514,6 +516,8 @@ body.has-message-bar .listing-page { padding-bottom: 96px; }
   .home-search { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto; }
   .home-search .search-place, .home-search .btn { grid-column: auto; }
   .home-search .btn { height: 48px; }
+  .hero-v3 .home-search { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.6fr); }
+  .home-search .search-roster { grid-column: auto; }
 }
 @media (min-width: 1024px) { .home-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
@@ -597,7 +601,7 @@ h1, h2 { letter-spacing: -0.02em; }
   .hero-grid.with-photo { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: var(--s-8); }
   .hero-grid.with-photo .hero-photo { margin-top: var(--s-12); }
   .hero-grid.with-photo .home-search { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .hero-grid.with-photo .home-search .search-place, .hero-grid.with-photo .home-search .btn { grid-column: 1 / -1; }
+  .hero-grid.with-photo .home-search .search-place, .hero-grid.with-photo .home-search .btn, .hero-grid.with-photo .home-search .search-roster { grid-column: 1 / -1; }
 }
 
 .swing-demo { margin: var(--s-8) 0 0; padding-top: var(--s-4); border-top: var(--rule); display: flex; flex-direction: column; gap: var(--s-4); }
