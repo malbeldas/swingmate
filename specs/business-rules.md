@@ -603,7 +603,7 @@ Se construye para probar el cobro en la UAT con Stripe en modo prueba (`DEC-020`
 ### BR-PAY-005 — Reembolso
 **Aplica a:** pago.
 **Condición:** un admin reembolsa en Stripe.
-**Comportamiento:** el pase se marca `refunded` y vence en ese momento. Las conversaciones ya iniciadas siguen (`BR-PAY-003`).
+**Comportamiento:** el pase se marca `refunded` y vence en ese momento. Las conversaciones ya iniciadas siguen (`BR-PAY-003`). Un pase comprado después, que esperaba su turno, conserva sus fechas.
 **Excepciones:** ninguna.
 **Estado:** cuándo corresponde reembolsar (por ejemplo, si ningún host responde) lo define el abogado con la ACL (Q-01).
 

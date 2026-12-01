@@ -16,7 +16,7 @@
 ## Flujo
 
 1. La web llama a la Edge Function `checkout` con la sesión del usuario y el id del aviso.
-2. `checkout` valida el cobro `on`, el perfil mínimo y que la clave sea `sk_test_` (`BR-PAY-006`). Crea una Checkout Session por la API REST de Stripe con `mode=payment`, una línea con `price_data` (AUD, `price_cents` de `billing_settings`, nombre "SwingMate message pass · 30 days"), `client_reference_id` = id del usuario, `customer_email` = su email y las URLs de vuelta al aviso (`?pass=paid` y `?pass=cancelled`). Devuelve la URL de Stripe.
+2. `checkout` valida el cobro `on`, el perfil mínimo y que la clave sea `sk_test_` (`BR-PAY-006`). Crea una Checkout Session por la API REST de Stripe con `mode=payment`, solo tarjeta, una línea con `price_data` (AUD, `price_cents` de `billing_settings`, nombre "SwingMate message pass · 30 days"), `client_reference_id` = id del usuario, `customer_email` = su email y las URLs de vuelta al aviso (`?pass=paid` y `?pass=cancelled`). Devuelve la URL de Stripe.
 3. La web redirige a esa URL. La persona paga en Stripe.
 4. Stripe llama a la Edge Function `stripe-webhook` con `checkout.session.completed`. La función verifica la firma (`SEC-28`) y, si `payment_status = paid`, llama a `grant_pass`.
 5. Con `charge.refunded`, llama a `refund_pass` con el `payment_intent`.
@@ -38,7 +38,7 @@ La llamada a Stripe se hace con `fetch` y la clave en el header; no se vendoriza
 |---|---|
 | Stripe no responde al crear la sesión | "Payments aren't available right now. Try again in a few minutes." Nada se cobra. |
 | Clave `sk_live_` | `checkout` no llama a Stripe y responde el mismo error (`BR-PAY-006`). |
-| Firma inválida en el webhook | 400, sin crear nada, y se registra `client_error` del lado servidor. |
+| Firma inválida en el webhook | 400, sin crear nada. Queda en los logs de la función. |
 | Evento repetido | 200 sin crear otro pase (`stripe_checkout_id` único). |
 
 ## Modo local y CI

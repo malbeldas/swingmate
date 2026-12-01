@@ -113,7 +113,7 @@
 - **SEC-25:** la anon key y la URL de Supabase son públicas por diseño y van en `app/config.js`.
 - **SEC-26:** `service_role`, las claves de Stripe (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`), las API keys de Resend y Twilio, el secreto de Turnstile y la clave para firmar tokens de email viven solo en los secretos de Supabase (Edge Functions) y de GitHub Actions. Nunca en el repo.
 - **SEC-27:** GitHub secret scanning y push protection activados en el repo.
-- **SEC-28:** la Edge Function `stripe-webhook` verifica la firma `Stripe-Signature` (HMAC SHA-256 con `STRIPE_WEBHOOK_SECRET`, tolerancia de 5 minutos) antes de leer el evento, y rechaza con 400 lo que no valide. No usa la sesión de la web: se despliega sin verificación de JWT y su única defensa es la firma.
+- **SEC-28:** la Edge Function `stripe-webhook` verifica la firma `Stripe-Signature` (HMAC SHA-256 con `STRIPE_WEBHOOK_SECRET`, tolerancia de 5 minutos) antes de leer el evento, y rechaza con 400 lo que no valide. No usa la sesión de la web: se despliega sin verificación de JWT y su única defensa es la firma. Excepción a SEC-26: `supabase/config.toml` trae un secreto de webhook público (`whsec_local_e2e_only`) solo para la base local y CI, para que los E2E firmen eventos sin Stripe; la función lo rechaza si no corre contra la base local.
 
 ## 10. Respuesta a incidentes
 

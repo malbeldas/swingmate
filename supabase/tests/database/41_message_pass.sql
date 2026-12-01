@@ -3,7 +3,7 @@
 -- AC-004-8, AC-042-1, BR-PAY-002, BR-PAY-003, BR-PAY-005.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(31);
 
 insert into public.suburbs (id, name, state, lat, lng, timezone) values
   (974101, 'Busselton', 'WA', -33.6555, 115.3500, 'Australia/Perth');
@@ -21,7 +21,9 @@ insert into public.listings (id, owner_id, title, suburb_id, public_lat, public_
   ('00000000-0000-0000-0000-0000000041b1', '00000000-0000-0000-0000-0000000041a0', 'Busselton room one', 974101,
     -33.6555, 115.3500, 'private_room', 'own', 250, true, 500, true, 'from_date', current_date, now()),
   ('00000000-0000-0000-0000-0000000041b2', '00000000-0000-0000-0000-0000000041a0', 'Busselton room two', 974101,
-    -33.6555, 115.3500, 'private_room', 'own', 260, true, 500, true, 'from_date', current_date, now());
+    -33.6555, 115.3500, 'private_room', 'own', 260, true, 500, true, 'from_date', current_date, now()),
+  ('00000000-0000-0000-0000-0000000041b3', '00000000-0000-0000-0000-0000000041a0', 'Busselton room three', 974101,
+    -33.6555, 115.3500, 'private_room', 'own', 270, true, 500, true, 'from_date', current_date, now());
 insert into public.listing_private (listing_id, address_line, lat, lng)
   select id, '1 Jetty Rd', -33.6556, 115.3501 from public.listings where owner_id = '00000000-0000-0000-0000-0000000041a0';
 insert into public.listing_photos (listing_id, storage_path, position, width, height)
@@ -66,6 +68,12 @@ select is(public.start_conversation('00000000-0000-0000-0000-0000000041b2', 'Hel
   'AC-008-1 with billing on and no pass a new conversation is refused');
 select is(public.start_conversation('00000000-0000-0000-0000-0000000041b1', 'Again', current_date + 3, current_date + 10) ->> 'appended', 'true',
   'AC-004-8 a message in an existing conversation still goes');
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000041a0","role":"authenticated"}';
+select lives_ok($$insert into public.messages (conversation_id, sender_id, kind, body)
+  select id, '00000000-0000-0000-0000-0000000041a0', 'text', 'Yes, it is free'
+  from public.conversations where listing_id = '00000000-0000-0000-0000-0000000041b1'$$,
+  'AC-008-7 the host replies with billing on and no pass');
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000041a1","role":"authenticated"}';
 select throws_ok($$select public.grant_pass('00000000-0000-0000-0000-0000000041a1', 'cs_x', 'pi_x', 1500, 'aud', false)$$, '42501', null,
   'P-34 a user cannot grant themselves a pass');
 select throws_ok($$insert into public.seeker_passes (user_id, starts_at, ends_at, amount_cents, currency, stripe_checkout_id)
@@ -102,7 +110,8 @@ select is(public.start_conversation('00000000-0000-0000-0000-0000000041b2', 'Hel
 reset role;
 
 -- ----- AC-008-5 expiry and BR-PAY-005 refund ----------------------------------------------------
--- 41a2 had a pass that ended yesterday, and the refund ends the second one of 41a1.
+-- 41a2 had a pass that ended yesterday. The refund ends 41a1's running pass; the queued one keeps
+-- its dates (BR-PAY-005), so until it starts 41a1 has no valid pass.
 insert into public.seeker_passes (user_id, starts_at, ends_at, amount_cents, currency, stripe_checkout_id)
   values ('00000000-0000-0000-0000-0000000041a2', now() - interval '31 days', now() - interval '1 day', 1500, 'aud', 'cs_old_41');
 set local role authenticated;
@@ -115,6 +124,11 @@ set local role service_role;
 select lives_ok($$select public.refund_pass('pi_test_41')$$, 'the webhook refunds');
 reset role;
 select is((select status from public.seeker_passes where stripe_checkout_id = 'cs_test_41'), 'refunded', 'BR-PAY-005 the pass is marked refunded');
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000041a1","role":"authenticated"}';
+select is(public.start_conversation('00000000-0000-0000-0000-0000000041b3', 'Hi', current_date + 3, current_date + 10) ->> 'reason', 'pass',
+  'BR-PAY-005 after the refund a new conversation needs a pass again');
+reset role;
 
 select * from finish();
 rollback;

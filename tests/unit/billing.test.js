@@ -74,6 +74,7 @@ test('UC-008 Stripe only sends people back to our own listing pages', () => {
 test('INT-008 the Checkout Session is one AUD line with the person and the way back', () => {
   const form = checkoutForm({ userId: USER.id, email: USER.email, settings: SETTINGS, back: { paid: 'p', cancelled: 'c' } });
   assert.equal(form.get('mode'), 'payment');
+  assert.equal(form.get('payment_method_types[0]'), 'card');
   assert.equal(form.get('line_items[0][price_data][currency]'), 'aud');
   assert.equal(form.get('line_items[0][price_data][unit_amount]'), '1500');
   assert.equal(form.get('client_reference_id'), USER.id);

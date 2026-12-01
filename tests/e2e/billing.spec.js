@@ -58,7 +58,20 @@ test.afterAll(async ({ request }) => {
   await setBilling(request, 'off');
 });
 
-test('AC-042-1 AC-042-2 an admin turns billing on from the panel, and with it off nobody is offered a pass', async ({ page }) => {
+test('AC-042-2 with billing off the first message goes with no pass offer', async ({ page, request }, testInfo) => {
+  await setBilling(request, 'off');
+  const email = uniqueEmail(testInfo, 'free');
+  await createMember(request, email, 'Fen');
+  await page.goto(`/listing.html?id=${ALWAYS_FREE}&in=${perthDay(7)}&out=${perthDay(21)}`);
+  await logIn(page, email);
+  const box = page.locator('#message-box');
+  await box.getByLabel('Message').fill('Hi, is the room free?');
+  await box.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.locator('#message-title')).toHaveText('Message sent to Seed Host');
+  await expect(page.locator('#pass-sheet')).toHaveCount(0);
+});
+
+test('AC-042-1 an admin turns billing on from the panel', async ({ page }) => {
   await page.goto('/admin.html#billing');
   await logIn(page, SEED_ADMIN.email, SEED_ADMIN.password);
   const billing = page.locator('#billing');

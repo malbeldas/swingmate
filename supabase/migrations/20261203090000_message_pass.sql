@@ -136,7 +136,9 @@ begin
   if exists (select 1 from public.seeker_passes where stripe_checkout_id = p_checkout_id) then
     return jsonb_build_object('ok', true, 'repeat', true);
   end if;
-  if not exists (select 1 from public.profiles where id = p_user_id) then
+  -- One grant at a time per person, so two payments at once never compute the same start.
+  perform 1 from public.profiles where id = p_user_id for update;
+  if not found then
     return jsonb_build_object('ok', false, 'reason', 'no_user');
   end if;
   select pass_days into n_days from public.billing_settings where id = 1;

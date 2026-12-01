@@ -59,6 +59,8 @@ export function returnUrl(raw, outcome) {
 export function checkoutForm({ userId, email, settings, back }) {
   const form = new URLSearchParams();
   form.set('mode', 'payment');
+  // Cards only: a delayed method (BECS) would confirm later, through an event the webhook doesn't take.
+  form.set('payment_method_types[0]', 'card');
   form.set('line_items[0][quantity]', '1');
   form.set('line_items[0][price_data][currency]', settings.currency);
   form.set('line_items[0][price_data][unit_amount]', String(settings.price_cents));
