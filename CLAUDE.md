@@ -11,7 +11,7 @@ description: Governance file for AI coding agents working on SwingMate. Defines 
 
 ## 1. Qué es este proyecto
 
-SwingMate es una web responsive para que trabajadores FIFO, DIDO y BIBO de Australia compartan alojamiento según su roster: quien busca encuentra una casa libre las noches que está en la ciudad, y quien tiene lugar lo ofrece por las noches en que está en el sitio o libre. En v0.1 no hay pagos, reservas ni contratos: el producto termina en una conversación entre dos personas verificadas. El objetivo inmediato es un piloto en Perth el 6 Dic 2026, sin código atado a Perth. Socios: Tomás (visual y negocio) y Maxi (producto y flujos).
+SwingMate es una web responsive para que trabajadores FIFO, DIDO y BIBO de Australia compartan alojamiento según su roster: quien busca encuentra una casa libre las noches que está en la ciudad, y quien tiene lugar lo ofrece por las noches en que está en el sitio o libre. En v0.1 no hay pagos de renta, reservas ni contratos (el pase para escribir existe solo en la UAT con Stripe en modo prueba, `DEC-020`): el producto termina en una conversación entre dos personas verificadas. El objetivo inmediato es un piloto en Perth el 6 Dic 2026, sin código atado a Perth. Socios: Tomás (visual y negocio) y Maxi (producto y flujos).
 
 Glosario completo en `specs/glossary.md`.
 
