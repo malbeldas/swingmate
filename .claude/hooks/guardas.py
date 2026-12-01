@@ -163,6 +163,31 @@ def mergea_pr(tramo):
     return "api" in tramo and any(re.search(r"pulls/[^/]+/merge|/merges$", t) for t in tramo)
 
 
+TEMPORALES = ("/tmp", "/private/tmp", "/var/folders", "$TMPDIR", "${TMPDIR}")
+
+
+def worktree_temporal(tramo):
+    """git worktree add en /tmp o $TMPDIR: se pierde con el reinicio (estrategia 24/11)."""
+    git = subcomando_git(tramo)
+    if not git or git[0] != "worktree" or not git[1] or git[1][0] != "add":
+        return False
+    tmpdir = os.environ.get("TMPDIR", "").rstrip("/")
+    argumentos = git[1][1:]
+    i = 0
+    while i < len(argumentos):
+        a = argumentos[i]
+        i += 1
+        if a in {"-b", "-B", "--reason"}:
+            i += 1
+            continue
+        if a.startswith("-"):
+            continue
+        if a.startswith(TEMPORALES) or (tmpdir and a.startswith(tmpdir)):
+            return True
+        break
+    return False
+
+
 def configuracion():
     raiz = os.environ.get("CLAUDE_PROJECT_DIR", ".")
     try:
@@ -200,6 +225,8 @@ def guarda_proyecto(evento):
             bloquear("Guarda: el merge lo hace una persona desde GitHub, no un agente.")
         if empuja_rama_protegida(tramo, cwd):
             bloquear("Guarda: no se empuja a main. Usá la rama del issue y abrí un PR.")
+        if worktree_temporal(tramo):
+            bloquear("Guarda: no se crean worktrees en /tmp ni en $TMPDIR; se pierden con el reinicio. Usá una carpeta dentro del proyecto o al lado.")
         if any(es_secreto(t, secretos) for t in tramo[1:]):
             bloquear("Guarda: el comando toca un archivo de secretos.")
         texto = " ".join(tramo)
