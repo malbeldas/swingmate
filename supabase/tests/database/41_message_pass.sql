@@ -8,11 +8,11 @@ select plan(29);
 insert into public.suburbs (id, name, state, lat, lng, timezone) values
   (974101, 'Busselton', 'WA', -33.6555, 115.3500, 'Australia/Perth');
 -- 41a0 host · 41a1 seeker · 41a2 other seeker · 41a3 admin
-insert into auth.users (id, email, email_confirmed_at, created_at, raw_app_meta_data) values
-  ('00000000-0000-0000-0000-0000000041a0', 'host41@example.com', now(), now() - interval '60 days', '{"provider":"email"}'),
-  ('00000000-0000-0000-0000-0000000041a1', 'seek41@example.com', now(), now() - interval '60 days', '{"provider":"email"}'),
-  ('00000000-0000-0000-0000-0000000041a2', 'other41@example.com', now(), now() - interval '60 days', '{"provider":"email"}'),
-  ('00000000-0000-0000-0000-0000000041a3', 'admin41@example.com', now(), now() - interval '60 days', '{"provider":"email","role":"admin"}');
+insert into auth.users (id, email, email_confirmed_at, phone, phone_confirmed_at, created_at, raw_app_meta_data) values
+  ('00000000-0000-0000-0000-0000000041a0', 'host41@example.com', now(), '61400000041', now(), now() - interval '60 days', '{"provider":"email"}'),
+  ('00000000-0000-0000-0000-0000000041a1', 'seek41@example.com', now(), null, null, now() - interval '60 days', '{"provider":"email"}'),
+  ('00000000-0000-0000-0000-0000000041a2', 'other41@example.com', now(), null, null, now() - interval '60 days', '{"provider":"email"}'),
+  ('00000000-0000-0000-0000-0000000041a3', 'admin41@example.com', now(), null, null, now() - interval '60 days', '{"provider":"email","role":"admin"}');
 insert into public.profiles (id, display_name, base_suburb_id, is_seeking, terms_version, terms_accepted_at)
   select id, 'P' || right(id::text, 1), 974101, true, 'test', now() from auth.users where id::text like '00000000-0000-0000-0000-0000000041a%';
 insert into public.listings (id, owner_id, title, suburb_id, public_lat, public_lng, place_type, bathroom, weekly_price,
@@ -22,6 +22,11 @@ insert into public.listings (id, owner_id, title, suburb_id, public_lat, public_
     -33.6555, 115.3500, 'private_room', 'own', 250, true, 500, true, 'from_date', current_date, now()),
   ('00000000-0000-0000-0000-0000000041b2', '00000000-0000-0000-0000-0000000041a0', 'Busselton room two', 974101,
     -33.6555, 115.3500, 'private_room', 'own', 260, true, 500, true, 'from_date', current_date, now());
+insert into public.listing_private (listing_id, address_line, lat, lng)
+  select id, '1 Jetty Rd', -33.6556, 115.3501 from public.listings where owner_id = '00000000-0000-0000-0000-0000000041a0';
+insert into public.listing_photos (listing_id, storage_path, position, width, height)
+  select l.id, l.id || '/' || i || '.jpg', i, 1600, 1200
+  from public.listings l, generate_series(0, 2) i where l.owner_id = '00000000-0000-0000-0000-0000000041a0';
 update public.listings set status = 'active' where owner_id = '00000000-0000-0000-0000-0000000041a0';
 
 -- ----- billing_status and set_billing_mode (BR-PAY-001, P-35, P-36, AC-042-1) ------------------
