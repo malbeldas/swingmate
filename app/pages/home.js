@@ -3,7 +3,7 @@ import { ROSTER_PATTERNS, cycleLength, makeRoster, nightKind, neededBlocks, need
 import { HORIZON_NIGHTS, cardLine, computeFit, fitLabel } from '../../core/fit.js';
 import { clearVisitorRoster, readVisitorRoster, writeVisitorRoster } from '../visitor-roster.js';
 import { openRosterPicker } from '../ui/roster-picker.js';
-import { deleteOwnRoster, getOwnRoster, getSessionUser, saveOwnRoster } from '../session.js';
+import { deleteOwnRoster, getOwnRoster, getSessionUser, onAuthChange, saveOwnRoster } from '../session.js';
 import { initAnalytics, track } from '../analytics.js';
 import { initAccountMenu } from '../ui/account-menu.js';
 import { getClient } from '../db.js';
@@ -16,6 +16,7 @@ import {
 } from '../../core/search.js';
 
 const WEEKS = 4;
+const FIRST_VISIT_KEY = 'swingmate.firstVisitDone'; // AC-002-5: same flag as the results page
 const KIND_LABEL = { away: 'away on site', travel: 'flying home, sleeping in town', home: 'in town' };
 
 // The example home on the coming soon page is a swing share: its host is on site whenever the
@@ -190,9 +191,13 @@ function initSearch(today) {
 // results page reads it: the person's saved roster (P-05) or, for a visitor, this tab (BR-ROS-006).
 async function initRosterField(today) {
   const summary = document.getElementById('home-roster-summary');
-  const { data: user } = await getSessionUser();
-  let roster = user ? (await getOwnRoster(user.id)).data : readVisitorRoster();
+  let user = (await getSessionUser()).data;
+  let roster = null;
   const render = () => { summary.textContent = roster ? `${rosterSummaryText(roster, today)} · Edit` : 'Add my roster'; };
+  const load = async () => {
+    roster = user ? (await getOwnRoster(user.id)).data : readVisitorRoster();
+    render();
+  };
   const save = async (next) => {
     if (user) {
       const { error } = next ? await saveOwnRoster(user.id, next) : await deleteOwnRoster(user.id);
@@ -202,11 +207,17 @@ async function initRosterField(today) {
     } else {
       clearVisitorRoster();
     }
+    // AC-002-5: with a roster saved, the results page no longer shows the first visit strip.
+    if (next) { try { localStorage.setItem(FIRST_VISIT_KEY, '1'); } catch { /* storage off */ } }
     roster = next;
     render();
     return {};
   };
-  render();
+  await load();
+  onAuthChange((event, who) => {
+    if (event === 'SIGNED_IN' && who?.id !== user?.id) { user = who; load(); }
+    if (event === 'SIGNED_OUT' && user) { user = null; load(); }
+  });
   document.getElementById('home-roster-btn').addEventListener('click', () => openRosterPicker({ roster, today, onSave: save }));
 }
 
