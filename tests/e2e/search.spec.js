@@ -188,8 +188,11 @@ test('AC-002-5 the first-visit tour points at each real part of the page, and Sk
   await nextTo(page, '.result-card .card-weeks');
   await tour.getByRole('button', { name: 'Back' }).click();
   await expect(tour.locator('.tour-title')).toHaveText('Add your roster');
+  await nextTo(page, '#roster-btn');
   // While it is open the page stays still: no scrolling and no clicks behind the window.
-  const before = await page.evaluate(() => scrollY);
+  // Wait for the tour's own smooth scroll to the step to land before measuring.
+  let before = -1;
+  await expect.poll(async () => { const y = await page.evaluate(() => scrollY); const same = y === before; before = y; return same; }, { intervals: [200] }).toBe(true);
   await page.mouse.wheel(0, 600);
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => scrollY)).toBe(before);
