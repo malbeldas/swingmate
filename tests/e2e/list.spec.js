@@ -198,3 +198,24 @@ test('UC-020 AC-020-1 AC-020-2 AC-020-8 the host publishes, photos lose their EX
   });
   expect(del.ok()).toBe(true);
 });
+
+test('UC-020 step 1 "Use my location" pins the home where the phone is, without any other service', async ({ page, context, request }, testInfo) => {
+  const email = uniqueEmail(testInfo, 'geo');
+  await createMember(request, email, 'Geo');
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: -20.3106, longitude: 118.6011 }); // Port Hedland
+  const outside = [];
+  page.on('request', (r) => {
+    const host = new URL(r.url()).hostname;
+    if (!['localhost', '127.0.0.1', 'tile.openstreetmap.org'].includes(host)) outside.push(r.url());
+  });
+  await page.goto('/list.html');
+  await logIn(page, email, PASSWORD);
+  await page.getByLabel('Suburb').fill(SUBURB);
+  await page.getByLabel('Suburb').dispatchEvent('change');
+  await expect(page.locator('#pin-map .leaflet-tile-loaded').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Use my location' }).click();
+  await expect(page.locator('#pin-note')).toContainText('We marked where you are');
+  await expect(page.locator('#pin-map .leaflet-interactive')).toHaveCount(1);
+  expect(outside).toEqual([]);
+});

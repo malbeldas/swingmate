@@ -38,7 +38,7 @@
         <span class="wordmark">Swing<span class="mate">Mate</span></span>
       </a>
       <nav class="site-nav" aria-label="Main">
-        <a href="#how-it-works">How it works</a>
+        <a href="how-it-works.html">How it works</a>
         <a class="nav-wide" href="#safety">Safety</a>
         <a href="#faq">FAQ</a>
       </nav>
@@ -79,8 +79,8 @@
           <a class="btn-text home-find" id="home-find" href="find.html">Work a roster? Find your match step by step</a>
         </form>
         <div class="cta-row">
-          <a class="btn btn-secondary" id="cta-try" href="#your-nights">Try it with your roster</a>
-          <a class="btn-text" id="cta-instagram" href="https://www.instagram.com/swingmate.au/" rel="noopener">Follow the launch on Instagram</a>
+          <a class="btn btn-secondary" id="cta-try" href="how-it-works.html#your-nights">See how it works with your roster</a>
+          <a class="btn-text social-link" id="cta-instagram" href="https://www.instagram.com/swingmate.au/" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>Follow the launch on Instagram</a>
         </div>
         <!-- The newest real home, from the base (BR-TRU-006): never a stock photo posing as a listing. -->
         <a class="hero-photo" id="hero-photo" hidden>
@@ -92,18 +92,6 @@
           <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Hosts verify their email and mobile before listing</li>
           <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Message hosts directly in SwingMate</li>
         </ul>
-      </div>
-      <!-- UC-001, DEC-016: the idea in one picture. An explainer, not a listing (no names, prices or photos). -->
-      <div class="wrap">
-        <figure class="swing-demo" id="swing-demo" aria-labelledby="swing-demo-title">
-          <figcaption class="micro" id="swing-demo-title">How sharing works · next four weeks</figcaption>
-          <div class="swing-rows" id="swing-rows"></div>
-          <div class="legend">
-            <span><span class="swatch away" aria-hidden="true"></span>On site</span>
-            <span><span class="swatch home" aria-hidden="true"></span>Home in town</span>
-            <span><span class="swatch free" aria-hidden="true"></span>Your night in the room</span>
-          </div>
-        </figure>
       </div>
     </section>
 
@@ -118,114 +106,26 @@
       </div>
     </section>
 
-    <section class="section band" id="why" aria-labelledby="why-title">
+    <!-- Trust first (BR-TRU-003, BR-TRU-001): what SwingMate keeps private and how hosts are checked. -->
+    <section class="section trust-band" id="safety" aria-labelledby="safety-title">
       <div class="wrap stack">
-        <h2 id="why-title">Why pay for nights you spend on site?</h2>
-        <p class="lead">On a 2-and-1 swing you sleep in town about 8 nights out of 21. A full-time lease charges you for all of them, and most rooms online don't care about your roster.</p>
-        <div class="grid-3">
-          <div class="card stack">
-            <h3>Rooms that fit your swing</h3>
-            <p class="muted">Tell us your roster once. Every home shows how many of your nights in town it's free for.</p>
-          </div>
-          <div class="card stack">
-            <h3>Share with an opposite swing</h3>
-            <p class="muted">Hosts can offer the nights they're on site. Two workers on opposite rosters can share one home.</p>
-          </div>
-          <div class="card stack">
-            <h3>Talk before you agree</h3>
-            <p class="muted">Message the host in SwingMate, check the place and agree the details between you.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="your-nights" aria-labelledby="your-nights-title">
-      <div class="wrap">
-        <div class="card stack">
-          <h2 id="your-nights-title">See the nights you need</h2>
-          <p class="muted small">Pick your roster. We work out which nights you sleep in town, including the night you fly home.</p>
-          <form class="controls" id="roster-form">
-            <label class="field">Your roster
-              <select name="pattern" id="pattern"></select>
-            </label>
-            <label class="field">Your next swing starts
-              <input type="date" name="anchor" id="anchor" required>
-            </label>
-            <label class="check"><input type="checkbox" name="fliesHome" id="fliesHome" checked>Do you fly home on the last day of your swing?</label>
-            <label class="check"><input type="checkbox" name="fliesOut" id="fliesOut" checked>Do you fly out on the first day of your next swing?</label>
-          </form>
-          <p class="result" id="nights-summary" aria-live="polite"></p>
-          <p class="small" id="next-stay"></p>
-          <div class="strip" id="strip" role="list" aria-label="Your next four weeks"></div>
-          <div class="legend" aria-hidden="true">
-            <span><i class="swatch away"></i>Away on site</span>
-            <span><i class="swatch travel"></i>Flying home</span>
-            <span><i class="swatch home"></i>In town</span>
-          </div>
-        </div>
-
-        <div class="card stack example" aria-labelledby="example-title">
-          <div class="example-head">
-            <h2 id="example-title">How a home looks for your roster</h2>
-            <span class="tag">Example</span>
-          </div>
-          <p class="muted small">This isn't a real listing. It shows how each home will tell you if it fits the roster you picked above.</p>
-          <div class="example-card">
-            <div class="example-photo" aria-hidden="true">
-              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
-            </div>
-            <div class="stack example-body">
-              <div class="example-title-row">
-                <h3>Room in a shared house</h3>
-                <span class="fit-badge" id="example-fit"></span>
-              </div>
-              <p class="small muted">Baldivis, WA · $180 a week · bills included</p>
-              <p class="small" id="example-line"></p>
-              <div class="strip" id="example-strip" role="list" aria-label="This home over your next four weeks"></div>
-              <div class="legend" aria-hidden="true">
-                <span><i class="swatch free"></i>Free when you're in town</span>
-                <span><i class="swatch off"></i>You're on site</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="how-it-works" aria-labelledby="how-title">
-      <div class="wrap stack">
-        <h2 id="how-title">How it works</h2>
-        <div class="grid-2">
-          <div class="card stack">
-            <h3>Looking for a place</h3>
-            <ol class="steps">
-              <li>Search by suburb and add your dates or your roster.</li>
-              <li>See which homes are free for the nights you need.</li>
-              <li>Message the host. You only need an account when you send.</li>
-            </ol>
-          </div>
-          <div class="card stack">
-            <h3>Have a room to share</h3>
-            <ol class="steps">
-              <li>List your room and mark when it's free, or let your own roster fill the calendar.</li>
-              <li>Verify your email and mobile, then publish.</li>
-              <li>Hear from people whose roster fits your home.</li>
-            </ol>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="safety" aria-labelledby="safety-title">
-      <div class="wrap stack">
+        <p class="micro eyebrow">Safety</p>
         <h2 id="safety-title">Built for trust</h2>
-        <ul class="ticks">
-          <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Your exact address is never shown. Listings show an approximate area only.</li>
-          <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Your email, mobile and employer stay private.</li>
-          <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Report or block anyone, any time.</li>
+        <p class="lead">You're letting someone into your home, or moving into theirs. SwingMate keeps the private things private and lets you check who you're talking to.</p>
+        <ul class="trust-grid">
+          <li class="trust-item"><span class="trust-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+            <div><h3>Your address stays hidden</h3><p>Listings show an approximate area only. You share the exact address in the chat when you both agree.</p></div></li>
+          <li class="trust-item"><span class="trust-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+            <div><h3>Verified hosts</h3><p>Every host verifies their email and mobile before their home goes live.</p></div></li>
+          <li class="trust-item"><span class="trust-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+            <div><h3>Contact details stay private</h3><p>Your email, mobile and employer are never shown to anyone. You talk inside SwingMate.</p></div></li>
+          <li class="trust-item"><span class="trust-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg></span>
+            <div><h3>Report or block, any time</h3><p>One tap from any home or conversation. We review every report.</p></div></li>
         </ul>
+        <div class="cta-row"><a class="btn btn-secondary" href="safety.html">Read our safety tips</a></div>
       </div>
     </section>
+
     <section class="section" id="faq" aria-labelledby="faq-title">
       <div class="wrap stack">
         <h2 id="faq-title">Questions</h2>
@@ -260,7 +160,7 @@
         <p class="lead">Be one of the first hosts in the pilot. List it for free, or message us on Instagram and we'll help you set it up.</p>
         <div class="cta-row">
           <a class="btn btn-primary" id="cta-list" href="list.html">List your place</a>
-          <a class="btn btn-secondary" id="cta-host" href="https://www.instagram.com/swingmate.au/" rel="noopener">Message us on Instagram</a>
+          <a class="btn btn-secondary social-link" id="cta-host" href="https://www.instagram.com/swingmate.au/" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>Message us on Instagram</a>
         </div>
       </div>
     </section>
@@ -269,7 +169,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <span class="wordmark">Swing<span class="mate">Mate</span></span>
-      <a id="footer-instagram" href="https://www.instagram.com/swingmate.au/" rel="noopener">Instagram @swingmate.au</a>
+      <a class="social-link" id="footer-instagram" href="https://www.instagram.com/swingmate.au/" rel="noopener" aria-label="SwingMate on Instagram"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>@swingmate.au</a>
       <nav class="footer-links" aria-label="About SwingMate">
         <a href="how-it-works.html">How it works</a>
         <a href="safety.html">Safety</a>

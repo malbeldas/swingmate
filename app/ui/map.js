@@ -89,6 +89,12 @@ export async function drawPinMap(box, { center, pin = null, onPick, onFail }) {
     onPick(point);
   });
   return {
-    recenter(c) { if (!marker) map.setView([c.lat, c.lng], 14); },
+    recenter(c) { if (!marker) map.setView([c.lat, c.lng], 15); },
+    // "Use my location": the pin goes where the phone is, close enough to drag-tap it right.
+    place(point) {
+      if (marker) marker.setLatLng([point.lat, point.lng]);
+      else marker = L.circleMarker([point.lat, point.lng], style).addTo(map);
+      map.setView([point.lat, point.lng], 17);
+    },
   };
 }

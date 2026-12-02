@@ -79,14 +79,14 @@ async function fake(route) {
   const browser = await chromium.launch();
   const pages = [
     ['home', '/'],
-    ['results', '/search.html?place=50054&radius=15'],
+    ['results', '/search.html?place=50054&radius=15'], ['search', '/search.html'],
     ['detail', `/listing.html?id=${rows[0].id}&place=50054&radius=15&in=${addDays(today, 7)}&out=${addDays(today, 21)}`],
     ['find', '/find.html'], ['messages', '/messages.html'], ['list', '/list.html'], ['account', '/account.html'], ['admin', '/admin.html'],
     ['how', '/how-it-works.html'], ['safety', '/safety.html'], ['terms', '/terms.html'], ['email', '/email-action.html'], ['nolisting', '/listing.html'], ['notfound', '/404.html'],
   ].filter(([n]) => !process.env.ONLY || process.env.ONLY.split(',').includes(n));
   for (const [w, h, tag] of (process.env.SIZES ? JSON.parse(process.env.SIZES) : [[375, 740, 'm'], [1280, 800, 'd']])) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, timezoneId: 'Australia/Perth', locale: 'en-AU' });
-    await ctx.addInitScript(([sess, logged]) => { try { localStorage.setItem('swingmate.firstVisitDone', '1'); if (logged) localStorage.setItem('sb-localhost-auth-token', sess); } catch {} }, [JSON.stringify(SESSION), !!process.env.LOGGED]);
+    await ctx.addInitScript(([sess, logged, first]) => { try { if (!first) localStorage.setItem('swingmate.firstVisitDone', '1'); if (logged) localStorage.setItem('sb-localhost-auth-token', sess); } catch {} }, [JSON.stringify(SESSION), !!process.env.LOGGED, !!process.env.FIRST]);
     await ctx.route(`${API}/**`, fake);
     await ctx.route('https://tile.openstreetmap.org/**', (r) => r.fulfill({ status: 404, body: '' }));
     for (const [name, url] of pages) {
@@ -101,6 +101,7 @@ async function fake(route) {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (overflow > 0) console.log(tag, name, 'OVERFLOW', overflow);
       await page.screenshot({ path: `${OUT}/${tag}-${name}-top.png` });
+      await page.evaluate(() => document.querySelectorAll('.reveal').forEach((n) => n.classList.add('in')));
       await page.screenshot({ path: `${OUT}/${tag}-${name}-full.png`, fullPage: true });
       await page.close();
     }
