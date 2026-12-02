@@ -28,7 +28,15 @@ function closeOnOutside(container) {
   container.dataset.menuReady = '1';
   const closeAll = () => container.querySelectorAll('[aria-expanded="true"]').forEach((b) => toggle(b, document.getElementById(b.getAttribute('aria-controls')), false));
   document.addEventListener('click', (e) => { if (!container.contains(e.target)) closeAll(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAll(); });
+  // Escape hands the focus back to the button that opened the menu, so it never sits on a hidden link.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const open = [...container.querySelectorAll('[aria-expanded="true"]')];
+    if (!open.length) return;
+    const back = open.find((b) => b.offsetParent !== null && !b.closest('.account-panel:not(.open)')) ?? open[0];
+    closeAll();
+    back.focus();
+  });
 }
 
 async function render(container, user, { askProfile = true } = {}) {

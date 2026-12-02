@@ -38,19 +38,17 @@ for (const path of PAGES) {
   });
 }
 
-test('layout a slow load shows a centred loading state and keeps the footer down', async ({ page }) => {
-  await page.route('**/rest/v1/rpc/**', async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue(); });
-  await page.goto('/messages.html');
-  const loading = page.locator('.loading');
-  if (await loading.count()) {
-    await expect(loading).toBeVisible();
-    const box = await loading.boundingBox();
-    const width = page.viewportSize().width;
-    // Centred: the same space on both sides, give or take a pixel or two.
-    const main = await page.locator('main .wrap').first().boundingBox();
-    expect(Math.abs((box.x - main.x) - (main.x + main.width - box.x - box.width))).toBeLessThanOrEqual(2);
-    expect(box.width).toBeLessThanOrEqual(width);
-  }
+test('layout a slow search shows result skeletons, not a line of text, and keeps the footer down', async ({ page }) => {
+  await page.route('**/rest/v1/rpc/search_listings**', async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue(); });
+  await page.goto('/search.html?place=50054');
+  const skeleton = page.locator('#results .skeleton-list');
+  await expect(skeleton).toBeVisible();
+  const box = await skeleton.boundingBox();
+  const results = await page.locator('#results').boundingBox();
+  // It takes the width of the list, where the homes will appear.
+  expect(Math.abs(box.width - results.width)).toBeLessThanOrEqual(1);
   const f = await frame(page);
   expect(f.footerBottom).toBeGreaterThanOrEqual(f.viewport - 1);
+  await expect(page.locator('#results-heading')).toBeVisible();
+  await expect(skeleton).toHaveCount(0);
 });

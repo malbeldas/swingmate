@@ -68,7 +68,14 @@ async function fake(route) {
 }
 
 (async () => {
-  fs.writeFileSync(`${REPO}/app/config.local.json`, JSON.stringify({ url: API, anonKey: 'fake-key', providers: ['google'] }));
+  // The fake config replaces any local one for the run and the original comes back at the end,
+  // also when the run fails or is stopped with Ctrl+C.
+  const CONFIG = `${REPO}/app/config.local.json`;
+  const saved = fs.existsSync(CONFIG) ? fs.readFileSync(CONFIG) : null;
+  const restore = () => { if (saved) fs.writeFileSync(CONFIG, saved); else if (fs.existsSync(CONFIG)) fs.unlinkSync(CONFIG); };
+  process.on('exit', restore);
+  process.on('SIGINT', () => process.exit(130));
+  fs.writeFileSync(CONFIG, JSON.stringify({ url: API, anonKey: 'fake-key', providers: ['google'] }));
   const browser = await chromium.launch();
   const pages = [
     ['home', '/'],
@@ -100,5 +107,5 @@ async function fake(route) {
     await ctx.close();
   }
   await browser.close();
-  fs.unlinkSync(`${REPO}/app/config.local.json`);
+  restore();
 })();
