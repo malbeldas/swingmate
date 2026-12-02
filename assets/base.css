@@ -921,3 +921,7 @@ body > .site-footer { flex: none; }
 .demo-strip .night { min-height: 34px; }
 .trust-item { align-content: start; }
 .walk-skip { white-space: nowrap; }
+/* The step tabs are one size: each fills its cell, however many lines its title takes. */
+.walk-steps li { display: flex; }
+.walk-tab { flex: 1; height: 100%; }
+@media (max-width: 479px) { .walk-tab { justify-content: flex-start; } }

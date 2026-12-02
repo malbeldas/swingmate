@@ -89,6 +89,9 @@ test('DEC-016 How it works walks through both sides, step by step', async ({ pag
   await page.goto('/how-it-works.html');
   const walk = page.locator('#walk-seek');
   await expect(walk.locator('.walk-steps li')).toHaveText(['Add your roster', 'See who fits', 'Message the host']);
+  // Every step tab is the same size, whatever the length of its title.
+  const boxes = await walk.locator('.walk-tab').evaluateAll((tabs) => tabs.map((t) => [Math.round(t.getBoundingClientRect().width), Math.round(t.getBoundingClientRect().height)]));
+  expect(new Set(boxes.map((b) => b.join('x'))).size).toBe(1);
   await walk.getByRole('button', { name: 'Next' }).click();
   await expect(walk.locator('.walk-title')).toHaveText('See who fits');
   await page.getByRole('button', { name: 'I have a room to share' }).click();
