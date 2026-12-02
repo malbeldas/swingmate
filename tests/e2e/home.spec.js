@@ -10,9 +10,9 @@ test('BR-ROS-003 a 14:7 with defaults shows 8 nights every 21 days', async ({ pa
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto('/how-it-works.html');
-  await expect(page.locator('#nights-summary')).toHaveText('You need 8 nights every 21 days');
+  await expect(page.locator('#nights-summary')).toHaveText('8 nights in town every 21 days');
   await expect(page.locator('#anchor')).toHaveValue('2026-11-02');
-  await expect(page.locator('#next-stay')).toHaveText('Next stay in town: Thu 29 Oct to Mon 2 Nov');
+  await expect(page.locator('#next-stay')).toHaveText('Next in town: Thu 29 Oct → Mon 2 Nov');
   await expect(page.locator('#strip [role="listitem"]')).toHaveCount(28);
   expect(errors).toEqual([]);
 });
@@ -23,7 +23,7 @@ test('AC-002-1 the travel night is marked and disappears when not flying home th
   await expect(page.locator('#strip .night.travel')).toHaveAttribute('aria-label', 'Sun 15 Nov: flying home, sleeping in town');
   await page.getByLabel('Do you fly home on the last day of your swing?').uncheck();
   await expect(page.locator('#strip .night.travel')).toHaveCount(0);
-  await expect(page.locator('#nights-summary')).toHaveText('You need 7 nights every 21 days');
+  await expect(page.locator('#nights-summary')).toHaveText('7 nights in town every 21 days');
 });
 
 test('no horizontal scroll and the CSP of SEC-22 is present', async ({ page }) => {
@@ -100,4 +100,16 @@ test('DEC-016 How it works walks through both sides, step by step', async ({ pag
   await host.getByRole('button', { name: 'Hear from people who fit' }).click();
   await expect(host.locator('.walk-title')).toHaveText('Hear from people who fit');
   await expect(host.getByRole('button', { name: 'Back' })).toBeVisible();
+});
+
+test('how it works: a roster chip sets the roster, and the calendar lines up under Monday to Sunday', async ({ page }) => {
+  await page.goto('/how-it-works.html'); // Thursday 29 Oct 2026
+  await page.locator('#roster-chips').getByRole('button', { name: '7:7' }).click();
+  await expect(page.locator('#roster-chips').getByRole('button', { name: '7:7' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#nights-summary')).toHaveText(/ nights in town every 14 days$/);
+  // Monday to Wednesday before today are blank, so the 29th sits under Thursday.
+  await expect(page.locator('#strip .night.blank')).toHaveCount(3);
+  await expect(page.locator('#strip [role="listitem"]')).toHaveCount(28);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
 });

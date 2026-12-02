@@ -948,3 +948,57 @@ body > .site-footer { flex: none; }
   .tour-pop.tour-in { animation: walk-in 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 }
 @media (prefers-reduced-motion: reduce) { .tour-ring { transition: none; } }
+/* While the tour is open the page doesn't scroll and nothing behind the window takes a click. */
+html.tour-open { overflow: hidden; overscroll-behavior: none; }
+html.tour-open body { overflow: hidden; }
+.tour-shield { position: fixed; inset: 0; z-index: 899; background: transparent; touch-action: none; }
+
+/* "Your nights in town" (how-it-works.html): controls on one side, the answer as a picture on the
+   other (one big number, a Monday-to-Sunday calendar with an icon per night) and an example room
+   as one line of dots. Few words; the picture does the talking. */
+.nights-card { display: grid; gap: var(--s-6); padding: var(--s-6); }
+.nights-controls h2 { margin: 0; }
+.nights-controls .eyebrow { margin: 0; }
+.roster-chips button { min-width: 64px; font-variant-numeric: tabular-nums; }
+.check.switch { align-items: center; gap: var(--s-3); color: var(--text-2); }
+.check.switch input { appearance: none; -webkit-appearance: none; width: 40px; height: 24px; margin: 0; border-radius: 12px; background: var(--line); position: relative; cursor: pointer; transition: background 0.2s; flex: none; }
+.check.switch input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--white); box-shadow: 0 1px 2px rgb(21 34 56 / 25%); transition: transform 0.2s; }
+.check.switch input:checked { background: var(--teal); }
+.check.switch input:checked::after { transform: translateX(16px); }
+.check.switch input:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.nights-result { gap: var(--s-3); }
+.nights-stat { margin: 0; display: flex; align-items: baseline; gap: var(--s-2); flex-wrap: wrap; }
+.stat-num { font-family: var(--font-display); font-size: 64px; line-height: 1; color: var(--amber); letter-spacing: -0.02em; }
+.stat-text { font-family: var(--font-display); font-size: var(--t-h3); line-height: var(--t-h3-lh); color: var(--navy); }
+.nights-cal { display: grid; gap: var(--s-1); }
+.nights-dow, .nights-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s-1); }
+.nights-dow span { text-align: center; font-size: var(--t-micro); font-weight: 600; color: var(--muted); }
+.nights-grid .night { min-height: 44px; gap: 2px; border-radius: var(--r-sm); }
+.nights-grid .night.blank { background: transparent; }
+.nights-grid .night-day { font-size: var(--t-micro); font-weight: 600; line-height: 1; opacity: 0.85; }
+.nights-grid .night svg { opacity: 0.95; }
+.nights-legend { gap: var(--s-4); }
+.nights-result .pill { align-self: flex-start; }
+.nights-result .pill[hidden] { display: none; }
+.nights-match { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'photo text badge' 'dots dots dots'; align-items: center; gap: var(--s-3) var(--s-4); padding: var(--s-4); background: var(--cream); border: 1px solid var(--line); border-radius: var(--r-md); margin: 0; }
+.match-photo { grid-area: photo; width: 64px; height: 64px; border-radius: var(--r-sm); background: var(--sand); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; }
+.match-text { grid-area: text; gap: 2px; }
+.match-head { display: inline-flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.nights-match .fit-badge { grid-area: badge; }
+.match-dots { grid-area: dots; display: grid; grid-template-columns: repeat(28, minmax(0, 1fr)); gap: 3px; }
+.match-dots .night { min-height: 10px; height: 10px; border-radius: 5px; }
+.match-dots .night.free { background: var(--teal); }
+.match-dots .night.off { background: var(--unavail); }
+@media (max-width: 479px) {
+  .nights-match { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'photo text' 'badge badge' 'dots dots'; }
+  .nights-match .fit-badge { justify-self: start; }
+  .match-dots { grid-template-columns: repeat(14, minmax(0, 1fr)); }
+  .stat-num { font-size: 52px; }
+}
+@media (min-width: 900px) {
+  .nights-card { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); grid-template-areas: 'controls result' 'match match'; align-items: start; }
+  .nights-controls { grid-area: controls; }
+  .nights-result { grid-area: result; }
+  .nights-match { grid-area: match; }
+}
+.nights-controls .field { position: relative; }

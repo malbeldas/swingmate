@@ -9,8 +9,10 @@ const TILE = new URL('./fixtures/tile.png', import.meta.url).pathname;
 // Port Hedland: no other E2E searches there, so a listing published here changes no results.
 const SUBURB = 'Port Hedland, WA';
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, testInfo) => {
   await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ path: TILE, contentType: 'image/png' }));
+  // The first-time tour has its own test; keep it out of the way in the others.
+  if (!testInfo.title.startsWith('DEC-016')) await page.addInitScript(() => { try { localStorage.setItem('swingmate.hostTourDone', '1'); } catch { /* */ } });
 });
 
 async function logIn(page, email, password) {
@@ -223,4 +225,28 @@ test('UC-020 step 1 "Use my location" pins the home where the phone is, without 
   const kept = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }) + location.href);
   expect(kept).not.toContain('118.60');
   expect(kept).not.toContain('-20.31');
+});
+
+test('DEC-016 the first time a host lists a place, a tour points at each part of step 1 and ends for good', async ({ page, request }, testInfo) => {
+  const email = uniqueEmail(testInfo, 'tour');
+  await createMember(request, email, 'Tess');
+  await page.goto('/list.html');
+  await logIn(page, email, PASSWORD);
+  const tour = page.locator('#host-tour');
+  await expect(tour.locator('.tour-title')).toHaveText('Five short steps');
+  const titles = ['Where is it?', 'Mark the home', 'Finish later', 'Next saves as you go'];
+  for (const title of titles) {
+    await tour.getByRole('button', { name: 'Next' }).click();
+    await expect(tour.locator('.tour-title')).toHaveText(title);
+  }
+  // Nothing behind the window takes a click while it is open.
+  const cancel = await page.locator('#wizard-back').boundingBox();
+  await page.mouse.click(cancel.x + 5, cancel.y + 5);
+  await expect(page).toHaveURL(/list\.html/);
+  await tour.getByRole('button', { name: 'Let’s start' }).click();
+  await expect(tour).toHaveCount(0);
+  await expect(page.getByLabel('Suburb')).toBeFocused();
+  await page.reload();
+  await expect(page.locator('#step-label')).toContainText('Step 1 of 5');
+  await expect(tour).toHaveCount(0);
 });

@@ -188,8 +188,15 @@ test('AC-002-5 the first-visit tour points at each real part of the page, and Sk
   await nextTo(page, '.result-card .card-weeks');
   await tour.getByRole('button', { name: 'Back' }).click();
   await expect(tour.locator('.tour-title')).toHaveText('Add your roster');
-  // The page keeps working under the tour.
-  await expect(cards(page).first().getByRole('link', { name: 'View home' })).toBeEnabled();
+  // While it is open the page stays still: no scrolling and no clicks behind the window.
+  const before = await page.evaluate(() => scrollY);
+  await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => scrollY)).toBe(before);
+  const link = await cards(page).first().getByRole('link', { name: 'View home' }).boundingBox();
+  await page.mouse.click(link.x + link.width / 2, link.y + link.height / 2);
+  await expect(page).toHaveURL(/search\.html/);
+  await expect(tour).toBeVisible();
   await tour.getByRole('button', { name: 'Skip tour', exact: true }).first().click();
   await expect(tour).toHaveCount(0);
   await expect(page.locator('.tour-ring')).toHaveCount(0);
@@ -235,7 +242,7 @@ test('BR-FIT-006 BR-ANL-001 without a place the page shows the homes around the 
   });
   // A visitor roster from How it works doesn't hide homes from this list.
   await page.goto('/how-it-works.html');
-  await page.locator('#roster-form select[name="pattern"]').selectOption({ label: '8:6 (8 on, 6 off)' });
+  await page.locator('#roster-chips').getByRole('button', { name: '8:6' }).click();
   await page.goto('/search.html');
   await expect(page.locator('#results-heading')).toHaveText('Homes around Perth, WA');
   await expect(card(page, SEED.allFree)).toBeVisible();
