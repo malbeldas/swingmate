@@ -29,3 +29,12 @@ export function skeletonResults(count = 3) {
       el('span', { class: 'sk sk-photo' }),
       el('span', { class: 'sk-lines' }, el('span', { class: 'sk sk-line sk-title' }), el('span', { class: 'sk sk-line' }), el('span', { class: 'sk sk-line sk-short' })))));
 }
+
+// Empty, signed-out, error and done states: one centred panel with what happened and the next step
+// (base.css .empty-state). New screens use this instead of a loose line of text.
+export function emptyState({ id, title, text, actions = [], heading = 'h2' } = {}) {
+  return el('div', { class: 'card stack empty-state', id },
+    title && el(heading, {}, title),
+    text && el('p', { class: 'text-2' }, text),
+    actions.length > 0 && el('div', { class: 'cta-row' }, actions));
+}

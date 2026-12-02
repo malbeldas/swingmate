@@ -730,7 +730,7 @@ body > .site-footer { flex: none; }
   .sk, .hero-photo.is-loading { animation: none; }
 }
 
-.start-state { align-items: flex-start; }
+
 .start-state h2 { font-size: var(--t-h3); line-height: var(--t-h3-lh); }
 .start-state .btn-text { padding-left: 0; text-decoration: underline; text-underline-offset: 3px; }
 
@@ -802,3 +802,10 @@ body > .site-footer { flex: none; }
 
 /* Results: until the filters show (first load, or before any search) the list takes the full width. */
 .results-layout:has(> .filters[hidden]) { grid-template-columns: minmax(0, 1fr); }
+
+/* Empty, signed-out, error and done states (all pages, and any new one): one centred panel of a
+   readable width with the next step, never a wide strip of left-aligned text at 1280 px. */
+.empty-state { width: 100%; max-width: 560px; margin: var(--s-6) auto; padding: var(--s-8) var(--s-6); align-items: center; text-align: center; }
+.empty-state > * { max-width: 46ch; }
+.empty-state .cta-row, .empty-state .wizard-nav { justify-content: center; }
+.empty-state .btn-text { align-self: center; }

@@ -54,12 +54,11 @@ function intentOf(profile) {
 // ---------------------------------------------------------------------------------------------
 
 function renderSignedOut() {
-  main.replaceChildren(
+  main.replaceChildren(el('div', { class: 'card stack empty-state', id: 'signed-out' },
     el('p', { class: 'lead' }, 'Log in to see your profile and your roster.'),
     el('div', { class: 'cta-row' },
       el('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: () => openAuthSheet({ step: 'login', onDone: start }) }, 'Log in'),
-      el('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: () => openAuthSheet({ step: 'signup', onDone: start }) }, 'Sign up')),
-  );
+      el('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: () => openAuthSheet({ step: 'signup', onDone: start }) }, 'Sign up'))));
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -3,7 +3,7 @@
 // the filters and the order run here with core/ (DEC-104).
 import { getClient } from '../db.js';
 import { initEvents, trackEvent } from '../events.js';
-import { el, skeletonResults } from '../ui/dom.js';
+import { el, emptyState as statePanel, skeletonResults } from '../ui/dom.js';
 import { initAccountMenu } from '../ui/account-menu.js';
 import { openRosterPicker } from '../ui/roster-picker.js';
 import { loadSaved, saveButton } from '../ui/save-button.js';
@@ -140,10 +140,14 @@ async function submit(e) {
 
 // Before the first search: say what to do instead of leaving an empty page under the form.
 function startState() {
-  return el('div', { class: 'card stack empty-state start-state', id: 'search-start' },
-    el('h2', {}, 'Where do you need a room?'),
-    el('p', { class: 'text-2' }, 'Type a suburb or city above. Add your dates or your roster to see only the homes that are free when you’re in town.'),
-    el('a', { class: 'btn-text', href: 'find.html' }, 'Work a roster? Find your match step by step'));
+  const box = statePanel({
+    id: 'search-start',
+    title: 'Where do you need a room?',
+    text: 'Type a suburb or city above. Add your dates or your roster to see only the homes that are free when you’re in town.',
+    actions: [el('a', { class: 'btn-text', href: 'find.html' }, 'Work a roster? Find your match step by step')],
+  });
+  box.classList.add('start-state');
+  return box;
 }
 
 async function load() {
