@@ -165,12 +165,13 @@ test('AC-001-8 the card shows 4 dated weeks and the page never scrolls sideways'
   await page.screenshot({ path: test.info().outputPath(`results-${test.info().project.name}.png`), fullPage: true });
 });
 
-// The window of the tour sits next to the control it talks about.
+// The window of the tour sits next to the control it talks about (once the smooth scroll lands).
 async function nextTo(page, selector) {
-  const pop = await page.locator('#first-visit').boundingBox();
-  const target = await page.locator(selector).first().boundingBox();
-  const gap = Math.min(Math.abs(pop.y - (target.y + target.height)), Math.abs(target.y - (pop.y + pop.height)));
-  expect(gap).toBeLessThanOrEqual(30);
+  await expect.poll(async () => {
+    const pop = await page.locator('#first-visit').boundingBox();
+    const target = await page.locator(selector).first().boundingBox();
+    return Math.min(Math.abs(pop.y - (target.y + target.height)), Math.abs(target.y - (pop.y + pop.height)));
+  }).toBeLessThanOrEqual(30);
 }
 
 test('AC-002-5 the first-visit tour points at each real part of the page, and Skip ends it for good without personal data', async ({ page }) => {
