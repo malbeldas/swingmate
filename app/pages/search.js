@@ -4,8 +4,7 @@
 import { getClient } from '../db.js';
 import { initEvents, trackEvent } from '../events.js';
 import { el, emptyState as statePanel, skeletonResults } from '../ui/dom.js';
-import { highlight } from '../ui/motion.js';
-import { fitDemo, messageDemo, rosterDemo, walkthrough } from '../ui/walkthrough.js';
+import { startTour } from '../ui/tour.js';
 import { initAccountMenu } from '../ui/account-menu.js';
 import { openRosterPicker } from '../ui/roster-picker.js';
 import { loadSaved, saveButton } from '../ui/save-button.js';
@@ -48,39 +47,38 @@ const today = () => todayIn(state.place?.timezone ?? DEFAULT_ZONE);
 // First visit strip (DEC-016, AC-002-5)
 // ---------------------------------------------------------------------------------------------
 
+let tour = null;
+
 function firstVisitDone() {
   try { localStorage.setItem(FIRST_VISIT_KEY, '1'); } catch { /* storage off: it shows again */ }
-  document.getElementById('first-visit')?.remove();
+  const open = tour;
+  tour = null;
+  open?.close('done');
 }
 
-// "Show me": an amber ring on the real thing the step talks about, once the list has it.
-function point(selector) {
-  const target = document.querySelector(selector);
-  if (!target) return;
-  target.scrollIntoView({ block: 'center' });
-  setTimeout(() => highlight(target), 400);
-}
-
-function initFirstVisit(pickRoster) {
+// The first visit is a short tour over the real page: a window next to each part, in order
+// (DEC-016, UC-002 A0). Skipping, finishing or saving a roster ends it for good (AC-002-5).
+function startFirstVisit(pickRoster) {
   let done = false;
   try { done = localStorage.getItem(FIRST_VISIT_KEY) === '1'; } catch { /* storage off */ }
-  if (done) return;
-  const showMe = (selector) => el('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: () => point(selector) }, 'Show me');
-  document.getElementById('first-visit-slot').replaceWith(walkthrough({
+  if (done || tour) return;
+  tour = startTour({
     id: 'first-visit',
-    label: 'New here? How SwingMate works',
-    skipLabel: 'Skip intro',
+    label: 'How SwingMate works',
     finishLabel: 'Start searching',
-    onDone: () => { firstVisitDone(); form.place.focus(); },
+    onDone: (reason) => {
+      tour = null;
+      try { localStorage.setItem(FIRST_VISIT_KEY, '1'); } catch { /* storage off */ }
+      if (reason === 'finish') form.place.focus();
+    },
     steps: [
-      { title: 'Add your roster', text: 'Pick your swing once. We work out the nights you sleep in town, including the night you fly home.', demo: rosterDemo,
-        actions: () => [el('button', { type: 'button', class: 'btn btn-primary btn-sm', id: 'first-visit-roster', onclick: pickRoster }, 'Add my roster')] },
-      { title: 'See who fits', text: 'Every home shows how many of your nights in town it’s free for. Great fits come first, and homes that don’t fit never show.', demo: fitDemo,
-        actions: () => [showMe('.result-card .fit-badge, .result-card .card-weeks')] },
-      { title: 'Message the host', text: 'Open a home and ask about it in SwingMate. You only need an account when you send.', demo: messageDemo,
-        actions: () => [showMe('.result-card .result-actions .btn-secondary')] },
+      { target: '#search-form .search-place', title: 'Where do you need a room?', text: 'Type a suburb or city. Add your dates if you know them.' },
+      { target: '#roster-btn', title: 'Add your roster', text: 'Pick your swing once. We work out the nights you sleep in town, including the night you fly home.',
+        actions: () => [el('button', { type: 'button', class: 'btn btn-secondary btn-sm', id: 'first-visit-roster', onclick: () => { firstVisitDone(); pickRoster(); } }, 'Add my roster')] },
+      { target: '.result-card .card-weeks', title: 'See who fits', text: 'Every home shows the nights it’s free. With your roster or dates, Great fits come first and homes that don’t fit never show.' },
+      { target: '.result-card .result-actions a.btn-secondary', title: 'Message the host', text: 'Open a home and ask about it in SwingMate. You only need an account when you send.' },
     ],
-  }));
+  });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -405,7 +403,6 @@ async function init() {
   document.getElementById('clear-dates').addEventListener('click', () => { form.checkIn.value = ''; form.checkOut.value = ''; submit(); });
   const pickRoster = () => openRosterPicker({ roster: state.roster, today: today(), onSave: storeRoster });
   document.getElementById('roster-btn').addEventListener('click', pickRoster);
-  initFirstVisit(pickRoster); // UC-002 A0
   filtersBox.addEventListener('change', readFilters);
   // Filters start open beside the list on wide screens and folded above it on phones.
   filtersBox.open = matchMedia('(min-width: 1024px)').matches;
@@ -414,7 +411,10 @@ async function init() {
   results.replaceChildren(skeletonResults());
   state.place = await getPlace(params.placeId);
   state.radiusKm = params.radiusKm;
-  if (!state.place) return showFeatured();
+  if (!state.place) {
+    await showFeatured();
+    return startFirstVisit(pickRoster); // UC-002 A0, once the list is there to point at
+  }
   fillRadius();
   form.place.value = state.place.label;
   known.set(state.place.label, state.place.id);
@@ -423,6 +423,7 @@ async function init() {
     form.checkOut.value = params.checkOut;
   }
   await submit();
+  startFirstVisit(pickRoster);
   await resumePendingAlert(currentSearch); // UC-006 after a Google sign-in
 }
 

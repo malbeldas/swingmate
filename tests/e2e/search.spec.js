@@ -165,49 +165,66 @@ test('AC-001-8 the card shows 4 dated weeks and the page never scrolls sideways'
   await page.screenshot({ path: test.info().outputPath(`results-${test.info().project.name}.png`), fullPage: true });
 });
 
-test('AC-002-5 the first-visit walkthrough steps through, and Skip hides it for good without personal data', async ({ page }) => {
+// The window of the tour sits next to the control it talks about.
+async function nextTo(page, selector) {
+  const pop = await page.locator('#first-visit').boundingBox();
+  const target = await page.locator(selector).first().boundingBox();
+  const gap = Math.min(Math.abs(pop.y - (target.y + target.height)), Math.abs(target.y - (pop.y + pop.height)));
+  expect(gap).toBeLessThanOrEqual(30);
+}
+
+test('AC-002-5 the first-visit tour points at each real part of the page, and Skip ends it for good without personal data', async ({ page }) => {
   await page.goto(`/search.html?place=${BALDIVIS}`);
-  const walk = page.locator('#first-visit');
-  await expect(walk).toBeVisible();
-  await expect(walk.locator('.walk-steps li')).toHaveText(['Add your roster', 'See who fits', 'Message the host']);
-  await expect(walk.locator('.walk-title')).toHaveText('Add your roster');
-  await expect(walk.locator('.walk-demo .tag')).toHaveText('Example'); // an explainer, not a listing (BR-TRU-006)
-  await walk.getByRole('button', { name: 'Next' }).click();
-  await expect(walk.locator('.walk-title')).toHaveText('See who fits');
-  await walk.getByRole('button', { name: 'Message the host' }).click();
-  await expect(walk.locator('.walk-title')).toHaveText('Message the host');
-  await expect(walk).toContainText('You only need an account when you send.');
-  await walk.getByRole('button', { name: 'Skip intro' }).click();
-  await expect(walk).toHaveCount(0);
+  const tour = page.locator('#first-visit');
+  await expect(tour).toBeVisible();
+  await expect(tour.locator('.tour-title')).toHaveText('Where do you need a room?');
+  await nextTo(page, '#search-form .search-place');
+  await tour.getByRole('button', { name: 'Next' }).click();
+  await expect(tour.locator('.tour-title')).toHaveText('Add your roster');
+  await nextTo(page, '#roster-btn');
+  await tour.getByRole('button', { name: 'Next' }).click();
+  await expect(tour.locator('.tour-title')).toHaveText('See who fits');
+  await nextTo(page, '.result-card .card-weeks');
+  await tour.getByRole('button', { name: 'Back' }).click();
+  await expect(tour.locator('.tour-title')).toHaveText('Add your roster');
+  // The page keeps working under the tour.
+  await expect(cards(page).first().getByRole('link', { name: 'View home' })).toBeEnabled();
+  await tour.getByRole('button', { name: 'Skip tour', exact: true }).first().click();
+  await expect(tour).toHaveCount(0);
+  await expect(page.locator('.tour-ring')).toHaveCount(0);
   await page.reload();
   await expect(cards(page).first()).toBeVisible();
-  await expect(walk).toHaveCount(0);
+  await expect(tour).toHaveCount(0);
   const stored = await page.evaluate(() => ({ ...localStorage }));
   expect(stored).toEqual({ 'swingmate.firstVisitDone': '1' });
 });
 
-test('AC-002-5 finishing the walkthrough also hides it for good', async ({ page }) => {
+test('AC-002-5 finishing the tour on "Message the host" also ends it for good', async ({ page }) => {
   await page.goto(`/search.html?place=${BALDIVIS}`);
-  const walk = page.locator('#first-visit');
-  await walk.getByRole('button', { name: 'Message the host' }).click();
-  await walk.getByRole('button', { name: 'Start searching' }).click();
-  await expect(walk).toHaveCount(0);
+  const tour = page.locator('#first-visit');
+  for (let i = 0; i < 3; i++) await tour.getByRole('button', { name: 'Next' }).click();
+  await expect(tour.locator('.tour-title')).toHaveText('Message the host');
+  await expect(tour).toContainText('You only need an account when you send.');
+  await nextTo(page, '.result-card .result-actions a.btn-secondary');
+  await tour.getByRole('button', { name: 'Start searching' }).click();
+  await expect(tour).toHaveCount(0);
   await expect(page.getByLabel('Location')).toBeFocused();
   await page.reload();
   await expect(cards(page).first()).toBeVisible();
-  await expect(walk).toHaveCount(0);
+  await expect(tour).toHaveCount(0);
 });
 
-test('AC-002-5 UC-002 A0 "Add my roster" in the walkthrough opens the roster picker, and saving one hides it', async ({ page }) => {
+test('AC-002-5 UC-002 A0 "Add my roster" in the tour opens the roster picker and ends the tour', async ({ page }) => {
   await page.goto(`/search.html?place=${BALDIVIS}`);
-  const walk = page.locator('#first-visit');
-  await walk.getByRole('button', { name: 'Add my roster' }).click();
+  const tour = page.locator('#first-visit');
+  await tour.getByRole('button', { name: 'Next' }).click();
+  await tour.getByRole('button', { name: 'Add my roster' }).click();
+  await expect(tour).toHaveCount(0);
   await expect(page.locator('#roster-picker')).toBeVisible();
   await page.locator('#roster-picker').getByRole('button', { name: 'Save roster' }).click();
-  await expect(walk).toHaveCount(0);
   await page.reload();
   await expect(cards(page).first()).toBeVisible();
-  await expect(walk).toHaveCount(0);
+  await expect(tour).toHaveCount(0);
 });
 
 test('BR-FIT-006 BR-ANL-001 without a place the page shows the homes around the pilot city, without a fit and without counting a search', async ({ page }) => {

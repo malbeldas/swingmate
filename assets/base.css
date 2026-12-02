@@ -925,3 +925,26 @@ body > .site-footer { flex: none; }
 .walk-steps li { display: flex; }
 .walk-tab { flex: 1; height: 100%; }
 @media (max-width: 479px) { .walk-tab { justify-content: flex-start; } }
+
+/* Tour (app/ui/tour.js): the page dims around a ring on the real control, and a small window
+   with an arrow sits next to it. The dimming lets clicks through; the window sits above sheets' z. */
+.tour-ring { position: fixed; z-index: 900; border-radius: var(--r-md); box-shadow: 0 0 0 3px var(--amber), 0 0 0 9999px rgb(21 34 56 / 45%); pointer-events: none; transition: top 0.25s, left 0.25s, width 0.25s, height 0.25s; }
+.tour-pop { position: fixed; z-index: 901; background: var(--white); color: var(--navy); border-radius: var(--r-md); box-shadow: 0 12px 40px rgb(21 34 56 / 28%); padding: var(--s-4) var(--s-4) var(--s-3); display: flex; flex-direction: column; gap: var(--s-3); }
+.tour-arrow { position: absolute; width: 14px; height: 14px; background: var(--white); transform: translateX(-50%) rotate(45deg); }
+.tour-pop[data-side='below'] .tour-arrow { top: -7px; }
+.tour-pop[data-side='above'] .tour-arrow { bottom: -7px; }
+.tour-close { position: absolute; top: var(--s-1); right: var(--s-1); width: 40px; height: 40px; font-size: 24px; }
+.tour-body { gap: var(--s-1); padding-right: var(--s-6); }
+.tour-count { margin: 0; color: var(--amber-ink, var(--muted)); }
+.tour-title { font-size: var(--t-h3); line-height: var(--t-h3-lh); margin: 0; }
+.tour-body p { margin: 0; }
+.tour-body .cta-row { margin-top: var(--s-2); }
+.tour-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.tour-skip { text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.tour-buttons { display: inline-flex; align-items: center; gap: var(--s-2); }
+.tour-buttons .btn { min-height: 44px; }
+.tour-skip:focus-visible, .tour-close:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .tour-pop.tour-in { animation: walk-in 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+}
+@media (prefers-reduced-motion: reduce) { .tour-ring { transition: none; } }

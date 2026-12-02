@@ -97,7 +97,7 @@ async function fake(route) {
       await page.waitForTimeout(400);
       await page.screenshot({ path: `${OUT}/${tag}-${name}-loading.png` });
       await page.waitForTimeout(Number(process.env.WAIT || 3500));
-      if (process.env.CLICK) { const c = page.locator(process.env.CLICK).filter({ visible: true }).first(); if (await c.count()) await c.click(); await page.waitForTimeout(300); }
+      for (let n = 0; process.env.CLICK && n < Number(process.env.CLICKS || 1); n++) { const c = page.locator(process.env.CLICK).filter({ visible: true }).first(); if (await c.count()) await c.click(); await page.waitForTimeout(500); }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (overflow > 0) console.log(tag, name, 'OVERFLOW', overflow);
       await page.screenshot({ path: `${OUT}/${tag}-${name}-top.png` });
