@@ -21,6 +21,8 @@ async function logIn(page, email, password) {
   await sheet(page).getByLabel('Password').fill(password);
   await sheet(page).getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(sheet(page)).toBeHidden();
+  // The log in cross-fade takes the page for a moment; raw mouse clicks wait for it to end.
+  await expect(page.locator('html')).not.toHaveClass(/session-swap/);
 }
 
 async function fillStep1(page, address = '7 Test Street') {
