@@ -154,3 +154,22 @@ test('BR-LST-008 a paused listing has no message bar', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('#message-bar')).toHaveCount(0);
 });
+
+test('V3 → V4 the detail shows your nights against the room, and the message box suggests a first line', async ({ page }) => {
+  await page.goto(`/listing.html?id=${ONE_TAKEN}&${stay}`);
+  const strip = page.locator('#match-strip');
+  await expect(strip).toBeVisible();
+  await expect(strip.locator('.swing-row')).toHaveCount(3);
+  const yours = strip.locator('.swing-row.yours .swing-cell');
+  await expect(yours).toHaveCount(14);
+  // The night that is taken shows as a gap, the same night as the reasons and the calendar (AC-003-3).
+  await expect(yours.nth(3)).toHaveClass(/m-gap/);
+  await expect(strip.locator('.swing-row.yours .m-yours')).toHaveCount(13);
+  await expect(page.locator('#message-text')).toHaveAttribute('placeholder', /^Hi .+, I’m in town .+\. Is the room free for my nights\?$/);
+});
+
+test('V3 → V4 without dates or roster the detail draws no strip', async ({ page }) => {
+  await page.goto(`/listing.html?id=${ONE_TAKEN}`);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.locator('#match-strip')).toHaveCount(0);
+});

@@ -58,7 +58,7 @@ test('AC-001-5 only homes inside the radius show, and a wider radius brings more
 
 test('AC-001-1 AC-001-3 AC-001-4 dates set the nights, Great before Good, Partial only on request, Poor never', async ({ page }) => {
   await page.goto(`/search.html?place=${BALDIVIS}&${stay}`);
-  await expect(page.locator('#results-heading')).toHaveText('2 homes near Baldivis, WA');
+  await expect(page.locator('#results-heading')).toHaveText('2 homes fit your dates near Baldivis, WA');
   expect(await titles(page)).toEqual([SEED.allFree, SEED.oneTaken]);
   await expect(card(page, SEED.allFree).locator('.fit-badge')).toHaveText('Great date fit');
   await expect(card(page, SEED.allFree)).toContainText('Free for all 14 nights you need');

@@ -25,9 +25,9 @@ import { needFor } from '../../core/fit.js';
 import { TEXTS as LISTING_TEXTS } from '../../core/listing.js';
 import { PHONE_TEXTS } from '../../core/phone.js';
 import { readSearchParams, searchParamsFor } from '../../core/search.js';
-import { TEXTS, detailView, priceLine, subtitle } from '../../core/detail.js';
+import { TEXTS, detailView, matchStrip, priceLine, subtitle } from '../../core/detail.js';
 import {
-  BOX_TEXTS, MESSAGE_MAX, TEXTS as MSG_TEXTS, conflictText, datesLine, draftIssues, refusalText, sendErrorText, showProfileNudge,
+  BOX_TEXTS, MESSAGE_MAX, TEXTS as MSG_TEXTS, conflictText, datesLine, draftIssues, messagePlaceholder, refusalText, sendErrorText, showProfileNudge,
   unavailableNights,
 } from '../../core/messaging.js';
 
@@ -67,7 +67,29 @@ function fitBlock(view, need) {
       el('strong', {}, need.byDates ? 'For your dates' : 'For your roster'),
       rosterBtn),
     el('ul', { class: 'reasons', id: 'fit-reasons' },
-      view.reasons.map((r) => el('li', { class: `reason ${r.tone}` }, el('span', { 'aria-hidden': 'true' }, r.tone === 'good' ? '✓' : '!'), r.text))));
+      view.reasons.map((r) => el('li', { class: `reason ${r.tone}` }, el('span', { 'aria-hidden': 'true' }, r.tone === 'good' ? '✓' : '!'), r.text))),
+    matchFigure(view, need));
+}
+
+// V3 → V4: your nights against the room, in the brand's strips (amber in town, teal yours).
+const MATCH_ROWS = [
+  ['you', 'You', (d) => d.you, { home: 'in town', off: 'not needed' }],
+  ['room', 'The room', (d) => d.room, { free: 'free', off: 'taken' }],
+  ['yours', 'Yours', (d) => d.yours, { yours: 'yours', gap: 'not free', off: '' }],
+];
+function matchFigure(view, need) {
+  const strip = matchStrip(view.weeks);
+  if (!strip) return null;
+  return el('figure', { class: 'match-strip', id: 'match-strip', 'aria-labelledby': 'match-strip-title' },
+    el('figcaption', { class: 'micro', id: 'match-strip-title' }, need.byDates ? 'Your dates against the room' : 'Your swing against the room'),
+    MATCH_ROWS.map(([key, name, kind, words]) => el('div', { class: `swing-row ${key}` },
+      el('strong', { class: 'small' }, name),
+      el('div', { class: 'swing-cells', role: 'list', 'aria-label': name },
+        strip.map((d) => el('span', { class: `swing-cell m-${kind(d)}`, role: 'listitem', 'aria-label': `${d.day}${words[kind(d)] ? `: ${words[kind(d)]}` : ''}` }, String(d.day)))))),
+    el('div', { class: 'legend' },
+      el('span', {}, el('span', { class: 'swatch home', 'aria-hidden': 'true' }), 'You’re in town'),
+      el('span', {}, el('span', { class: 'swatch free', 'aria-hidden': 'true' }), 'Yours'),
+      strip.some((d) => d.yours === 'gap') && el('span', {}, el('span', { class: 'swatch gap', 'aria-hidden': 'true' }), 'Not free')));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -120,6 +142,7 @@ function messageBox(l) {
   const text = el('textarea', {
     name: 'message', id: 'message-text', rows: '5', maxlength: String(MESSAGE_MAX), readonly: closed,
     'aria-describedby': 'message-count',
+    placeholder: messagePlaceholder({ host, roster: state.roster, checkIn: draft.checkIn, checkOut: draft.checkOut }),
   });
   text.value = draft.text;
 

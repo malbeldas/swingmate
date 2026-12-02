@@ -102,6 +102,7 @@ async function fake(route) {
       if (overflow > 0) console.log(tag, name, 'OVERFLOW', overflow);
       await page.screenshot({ path: `${OUT}/${tag}-${name}-top.png` });
       await page.evaluate(() => document.querySelectorAll('.reveal').forEach((n) => n.classList.add('in')));
+      await page.waitForTimeout(1000); // let the fade-in finish
       await page.screenshot({ path: `${OUT}/${tag}-${name}-full.png`, fullPage: true });
       await page.close();
     }

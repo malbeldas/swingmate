@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DETAIL_WEEKS, detailFacts, detailView, priceLine, subtitle, unavailableNeededNights } from '../../core/detail.js';
+import { DETAIL_WEEKS, detailFacts, detailView, priceLine, subtitle, matchStrip, unavailableNeededNights } from '../../core/detail.js';
 import { needFor } from '../../core/fit.js';
 import { addDays } from '../../core/dates.js';
 
@@ -71,4 +71,20 @@ test('UC-003 price, subtitle and the facts the host filled in', () => {
   assert.equal('Pets' in facts, true);
   const sparse = detailFacts(listing({ couples_ok: null, pets_ok: null, smoking: null, parking: null, household_size: null, airport_minutes: null }));
   assert.deepEqual(sparse.map((f) => f.label), ['Place', 'Bathroom', 'Bills', 'Bond', 'Furnished', 'Minimum stay', 'Host']);
+});
+
+test('V3 → V4 matchStrip starts on the first needed night and marks yours and the gaps', () => {
+  const weeks = [{ label: 'x', cells: [
+    { night: '2026-12-07', free: true, need: false, before: true },
+    { night: '2026-12-08', free: true, need: false },
+    { night: '2026-12-09', free: true, need: true },
+    { night: '2026-12-10', free: false, need: true },
+    { night: '2026-12-11', free: true, need: false },
+  ] }];
+  assert.deepEqual(matchStrip(weeks, 3), [
+    { night: '2026-12-09', day: 9, you: 'home', room: 'free', yours: 'yours' },
+    { night: '2026-12-10', day: 10, you: 'home', room: 'off', yours: 'gap' },
+    { night: '2026-12-11', day: 11, you: 'off', room: 'free', yours: 'off' },
+  ]);
+  assert.equal(matchStrip([{ label: 'x', cells: [{ night: '2026-12-08', free: true, need: false }] }]), null);
 });

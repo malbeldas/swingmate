@@ -131,4 +131,6 @@ test('card texts: type, price, place and distance', () => {
   assert.equal(formatKm(0.4), 'under 1 km away');
   assert.equal(resultsHeading(1, 'Baldivis, WA'), '1 home near Baldivis, WA');
   assert.equal(resultsHeading(3, 'Perth, WA'), '3 homes near Perth, WA');
+  assert.equal(resultsHeading(2, 'Baldivis, WA', 'dates'), '2 homes fit your dates near Baldivis, WA');
+  assert.equal(resultsHeading(1, 'Baldivis, WA', 'roster'), '1 home fits your swing near Baldivis, WA');
 });

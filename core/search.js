@@ -140,8 +140,13 @@ export function widerRadius(radiusKm, place) {
   return radiusOptions(place).find((km) => km > radiusKm) ?? null;
 }
 
-export function resultsHeading(count, place) {
-  return `${count} ${count === 1 ? 'home' : 'homes'} near ${place}`;
+// Roster-first (design strategy, V3 → V4): with nights to judge, the heading says how many homes
+// fit, by dates or by roster; without them, how many homes are near.
+export function resultsHeading(count, place, fitBy = null) {
+  const homes = `${count} ${count === 1 ? 'home' : 'homes'}`;
+  if (fitBy === 'dates') return `${homes} ${count === 1 ? 'fits' : 'fit'} your dates near ${place}`;
+  if (fitBy === 'roster') return `${homes} ${count === 1 ? 'fits' : 'fit'} your swing near ${place}`;
+  return `${homes} near ${place}`;
 }
 
 // The card's 4 weeks (AC-001-8): 28 nights from `start`, each Available or Unavailable, and

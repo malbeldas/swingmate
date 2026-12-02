@@ -7,7 +7,8 @@ import { initAnalytics, track } from '../analytics.js';
 import { initAccountMenu } from '../ui/account-menu.js';
 import { getClient } from '../db.js';
 import { el } from '../ui/dom.js';
-import { reveal } from '../ui/motion.js';
+import { playCells, reveal } from '../ui/motion.js';
+import { swingRows } from '../ui/swing-demo.js';
 import { attachSuburbList, getPlace, resolveSuburb } from '../suburbs.js';
 import {
   BATHROOM_LABELS, PLACE_TYPE_LABELS, TEXTS, chosenRadius, searchIssues, searchParamsFor,
@@ -169,8 +170,17 @@ async function initProduct() {
 
 // Sections fade up into view as they arrive.
 function initMotion() {
-  reveal(document.querySelectorAll('main > section:not(.hero)'));
+  reveal(document.querySelectorAll('main > section:not(.hero)'), (section) => {
+    if (section.id === 'opposite') section.querySelectorAll('.swing-cells').forEach(playCells);
+  });
 }
+
+// Two opposite swings and the room between them (V3 → V4): works without the database too.
+function initSwingDemo() {
+  document.getElementById('home-swing-rows').replaceChildren(...swingRows(todayInPerth(), 14));
+}
+
+initSwingDemo();
 
 initMotion();
 initTracking();

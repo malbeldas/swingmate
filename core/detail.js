@@ -93,3 +93,20 @@ export function detailView(listing, need, { now = new Date() } = {}) {
 export function unavailableNeededNights(weeks) {
   return weeks.flatMap((w) => w.cells.filter((c) => c.need && !c.free).map((c) => c.night));
 }
+
+// V3 → V4 (Maxi, 2 Dec 2026): "your nights against the room" as three strips from the first night
+// the person needs: when they are in town, when the room is free, and the nights that are theirs.
+// Built from the same calendar cells as the 12 weeks, so it never disagrees with them (AC-003-3).
+// Returns null when there are no needed nights to show.
+export function matchStrip(weeks, days = 14) {
+  const cells = weeks.flatMap((w) => w.cells).filter((c) => !c.before);
+  const first = cells.findIndex((c) => c.need);
+  if (first < 0) return null;
+  return cells.slice(first, first + days).map((c) => ({
+    night: c.night,
+    day: Number(c.night.slice(8, 10)),
+    you: c.need ? 'home' : 'off',
+    room: c.free ? 'free' : 'off',
+    yours: c.need ? (c.free ? 'yours' : 'gap') : 'off',
+  }));
+}
