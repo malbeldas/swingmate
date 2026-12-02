@@ -19,10 +19,10 @@ test('BR-ROS-003 a 14:7 with defaults shows 8 nights every 21 days', async ({ pa
 
 test('AC-002-1 the travel night is marked and disappears when not flying home that day', async ({ page }) => {
   await page.goto('/how-it-works.html');
-  await expect(page.locator('.night.travel')).toHaveCount(1);
-  await expect(page.locator('.night.travel')).toHaveAttribute('aria-label', 'Sun 15 Nov: flying home, sleeping in town');
+  await expect(page.locator('#strip .night.travel')).toHaveCount(1);
+  await expect(page.locator('#strip .night.travel')).toHaveAttribute('aria-label', 'Sun 15 Nov: flying home, sleeping in town');
   await page.getByLabel('Do you fly home on the last day of your swing?').uncheck();
-  await expect(page.locator('.night.travel')).toHaveCount(0);
+  await expect(page.locator('#strip .night.travel')).toHaveCount(0);
   await expect(page.locator('#nights-summary')).toHaveText('You need 7 nights every 21 days');
 });
 
