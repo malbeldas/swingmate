@@ -9,7 +9,7 @@ test('BR-ROS-003 a 14:7 with defaults shows 8 nights every 21 days', async ({ pa
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  await page.goto('/');
+  await page.goto('/how-it-works.html');
   await expect(page.locator('#nights-summary')).toHaveText('You need 8 nights every 21 days');
   await expect(page.locator('#anchor')).toHaveValue('2026-11-02');
   await expect(page.locator('#next-stay')).toHaveText('Next stay in town: Thu 29 Oct to Mon 2 Nov');
@@ -18,11 +18,11 @@ test('BR-ROS-003 a 14:7 with defaults shows 8 nights every 21 days', async ({ pa
 });
 
 test('AC-002-1 the travel night is marked and disappears when not flying home that day', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.locator('.night.travel')).toHaveCount(1);
-  await expect(page.locator('.night.travel')).toHaveAttribute('aria-label', 'Sun 15 Nov: flying home, sleeping in town');
+  await page.goto('/how-it-works.html');
+  await expect(page.locator('#strip .night.travel')).toHaveCount(1);
+  await expect(page.locator('#strip .night.travel')).toHaveAttribute('aria-label', 'Sun 15 Nov: flying home, sleeping in town');
   await page.getByLabel('Do you fly home on the last day of your swing?').uncheck();
-  await expect(page.locator('.night.travel')).toHaveCount(0);
+  await expect(page.locator('#strip .night.travel')).toHaveCount(0);
   await expect(page.locator('#nights-summary')).toHaveText('You need 7 nights every 21 days');
 });
 
@@ -34,8 +34,8 @@ test('no horizontal scroll and the CSP of SEC-22 is present', async ({ page }) =
   expect(csp).toContain("script-src 'self' https://challenges.cloudflare.com");
 });
 
-test('coming soon: the example home shows the fit for the roster the visitor picks', async ({ page }) => {
-  await page.goto('/');
+test('how it works: the example home shows the fit for the roster the visitor picks', async ({ page }) => {
+  await page.goto('/how-it-works.html');
   const example = page.locator('.example');
   await expect(example.locator('.tag')).toHaveText('Example');
   await expect(page.locator('#example-fit')).toHaveText('Great roster fit');
@@ -61,8 +61,8 @@ test('coming soon: indexable, with share tags and a way to follow the launch', a
   expect(await robots.text()).toContain('Sitemap: https://swingmate.au/sitemap.xml');
 });
 
-test('UC-001 the home explains sharing with two opposite swings and the room between them', async ({ page }, testInfo) => {
-  await page.goto('/');
+test('UC-001 how it works explains sharing with two opposite swings and the room between them', async ({ page }, testInfo) => {
+  await page.goto('/how-it-works.html');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Different swings. Same home.');
   const rows = page.locator('#swing-rows .swing-row');
   await expect(rows).toHaveCount(3);
@@ -72,5 +72,32 @@ test('UC-001 the home explains sharing with two opposite swings and the room bet
   await expect(rows.nth(2).locator('.swing-cell.yours')).toHaveCount(hostAway);
   await expect(rows.nth(1).locator('.swing-cell.home')).toHaveCount(hostAway);
   await expect(rows.nth(0).locator('.swing-cell').first()).toHaveText('29');
-  await page.screenshot({ path: testInfo.outputPath(`home-v3-${testInfo.project.name}.png`), fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath(`how-it-works-${testInfo.project.name}.png`), fullPage: true });
+});
+
+test('the home is a landing: search first, then homes, trust and questions; the explainers live in How it works', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#roster-form, #swing-demo, .example')).toHaveCount(0);
+  await expect(page.locator('#safety h2')).toHaveText('Built for trust');
+  await expect(page.locator('#safety .trust-item')).toHaveCount(4);
+  await expect(page.locator('#cta-try')).toHaveAttribute('href', 'how-it-works.html#your-nights');
+  // Instagram links carry the Instagram mark.
+  for (const id of ['#cta-instagram', '#cta-host', '#footer-instagram']) await expect(page.locator(`${id} svg`)).toHaveCount(1);
+});
+
+test('DEC-016 How it works walks through both sides, step by step', async ({ page }) => {
+  await page.goto('/how-it-works.html');
+  const walk = page.locator('#walk-seek');
+  await expect(walk.locator('.walk-steps li')).toHaveText(['Add your roster', 'See who fits', 'Message the host']);
+  // Every step tab is the same size, whatever the length of its title.
+  const boxes = await walk.locator('.walk-tab').evaluateAll((tabs) => tabs.map((t) => [Math.round(t.getBoundingClientRect().width), Math.round(t.getBoundingClientRect().height)]));
+  expect(new Set(boxes.map((b) => b.join('x'))).size).toBe(1);
+  await walk.getByRole('button', { name: 'Next' }).click();
+  await expect(walk.locator('.walk-title')).toHaveText('See who fits');
+  await page.getByRole('button', { name: 'I have a room to share' }).click();
+  const host = page.locator('#walk-host');
+  await expect(host.locator('.walk-steps li')).toHaveText(['List your room', 'Verify and publish', 'Hear from people who fit']);
+  await host.getByRole('button', { name: 'Hear from people who fit' }).click();
+  await expect(host.locator('.walk-title')).toHaveText('Hear from people who fit');
+  await expect(host.getByRole('button', { name: 'Back' })).toBeVisible();
 });

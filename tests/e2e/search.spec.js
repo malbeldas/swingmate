@@ -106,17 +106,22 @@ test('AC-001-7 a place without homes shows the ways out and never an invented ho
 
 test('UC-001 E1 and E2 an unknown place or bad dates do not search', async ({ page }) => {
   await page.goto('/search.html');
+  // Before any search the homes around the pilot city show; a search that doesn't run leaves them.
+  const heading = page.locator('#results-heading');
+  await expect(heading).toHaveText('Homes around Perth, WA');
   await page.getByLabel('Location').fill('Nowhere at all');
   await page.getByRole('button', { name: 'Search homes' }).click();
   await expect(page.getByText('Choose a suburb or city from the list')).toBeVisible();
-  await expect(cards(page)).toHaveCount(0);
+  await expect(heading).toHaveText('Homes around Perth, WA');
+  expect(new URL(page.url()).search).toBe('');
 
   await page.getByLabel('Location').fill('Baldivis, WA');
   await page.getByLabel('From', { exact: true }).fill(perthDay(10));
   await page.getByLabel('To', { exact: true }).fill(perthDay(5));
   await page.getByRole('button', { name: 'Search homes' }).click();
   await expect(page.getByText('Check-out is after check-in')).toBeVisible();
-  await expect(cards(page)).toHaveCount(0);
+  await expect(heading).toHaveText('Homes around Perth, WA');
+  expect(new URL(page.url()).search).toBe('');
 
   await page.getByLabel('To', { exact: true }).fill(perthDay(12));
   await page.getByRole('button', { name: 'Search homes' }).click();
@@ -160,30 +165,90 @@ test('AC-001-8 the card shows 4 dated weeks and the page never scrolls sideways'
   await page.screenshot({ path: test.info().outputPath(`results-${test.info().project.name}.png`), fullPage: true });
 });
 
-test('AC-002-5 the first-visit strip goes away for good once closed, without personal data', async ({ page }) => {
+// The window of the tour sits next to the control it talks about (once the smooth scroll lands).
+async function nextTo(page, selector) {
+  await expect.poll(async () => {
+    const pop = await page.locator('#first-visit').boundingBox();
+    const target = await page.locator(selector).first().boundingBox();
+    return Math.min(Math.abs(pop.y - (target.y + target.height)), Math.abs(target.y - (pop.y + pop.height)));
+  }).toBeLessThanOrEqual(30);
+}
+
+test('AC-002-5 the first-visit tour points at each real part of the page, and Skip ends it for good without personal data', async ({ page }) => {
   await page.goto(`/search.html?place=${BALDIVIS}`);
-  const strip = page.locator('#first-visit');
-  await expect(strip).toBeVisible();
-  await expect(strip.locator('li')).toHaveText(['Add your roster', 'See who fits', 'Message the host. You only need an account when you send.']);
-  await strip.getByRole('button', { name: 'Close how it works' }).click();
-  await expect(strip).toBeHidden();
+  const tour = page.locator('#first-visit');
+  await expect(tour).toBeVisible();
+  await expect(tour.locator('.tour-title')).toHaveText('Where do you need a room?');
+  await nextTo(page, '#search-form .search-place');
+  await tour.getByRole('button', { name: 'Next' }).click();
+  await expect(tour.locator('.tour-title')).toHaveText('Add your roster');
+  await nextTo(page, '#roster-btn');
+  await tour.getByRole('button', { name: 'Next' }).click();
+  await expect(tour.locator('.tour-title')).toHaveText('See who fits');
+  await nextTo(page, '.result-card .card-weeks');
+  await tour.getByRole('button', { name: 'Back' }).click();
+  await expect(tour.locator('.tour-title')).toHaveText('Add your roster');
+  // The page keeps working under the tour.
+  await expect(cards(page).first().getByRole('link', { name: 'View home' })).toBeEnabled();
+  await tour.getByRole('button', { name: 'Skip tour', exact: true }).first().click();
+  await expect(tour).toHaveCount(0);
+  await expect(page.locator('.tour-ring')).toHaveCount(0);
   await page.reload();
   await expect(cards(page).first()).toBeVisible();
-  await expect(strip).toBeHidden();
+  await expect(tour).toHaveCount(0);
   const stored = await page.evaluate(() => ({ ...localStorage }));
   expect(stored).toEqual({ 'swingmate.firstVisitDone': '1' });
 });
 
-test('AC-002-5 UC-002 A0 "Add your roster" in the strip opens the roster picker, and saving one hides the strip', async ({ page }) => {
+test('AC-002-5 finishing the tour on "Message the host" also ends it for good', async ({ page }) => {
   await page.goto(`/search.html?place=${BALDIVIS}`);
-  const strip = page.locator('#first-visit');
-  await strip.getByRole('button', { name: 'Add your roster' }).click();
-  await expect(page.locator('#roster-picker')).toBeVisible();
-  await page.locator('#roster-picker').getByRole('button', { name: 'Save roster' }).click();
-  await expect(strip).toBeHidden();
+  const tour = page.locator('#first-visit');
+  for (let i = 0; i < 3; i++) await tour.getByRole('button', { name: 'Next' }).click();
+  await expect(tour.locator('.tour-title')).toHaveText('Message the host');
+  await expect(tour).toContainText('You only need an account when you send.');
+  await nextTo(page, '.result-card .result-actions a.btn-secondary');
+  await tour.getByRole('button', { name: 'Start searching' }).click();
+  await expect(tour).toHaveCount(0);
+  await expect(page.getByLabel('Location')).toBeFocused();
   await page.reload();
   await expect(cards(page).first()).toBeVisible();
-  await expect(strip).toBeHidden();
+  await expect(tour).toHaveCount(0);
+});
+
+test('AC-002-5 UC-002 A0 "Add my roster" in the tour opens the roster picker and ends the tour', async ({ page }) => {
+  await page.goto(`/search.html?place=${BALDIVIS}`);
+  const tour = page.locator('#first-visit');
+  await tour.getByRole('button', { name: 'Next' }).click();
+  await tour.getByRole('button', { name: 'Add my roster' }).click();
+  await expect(tour).toHaveCount(0);
+  await expect(page.locator('#roster-picker')).toBeVisible();
+  await page.locator('#roster-picker').getByRole('button', { name: 'Save roster' }).click();
+  await page.reload();
+  await expect(cards(page).first()).toBeVisible();
+  await expect(tour).toHaveCount(0);
+});
+
+test('BR-FIT-006 BR-ANL-001 without a place the page shows the homes around the pilot city, without a fit and without counting a search', async ({ page }) => {
+  const events = [];
+  page.on('request', (req) => {
+    if (req.method() === 'POST' && req.url().includes('/rest/v1/analytics_events')) events.push(...[].concat(req.postDataJSON()).map((e) => e.name));
+  });
+  // A visitor roster from How it works doesn't hide homes from this list.
+  await page.goto('/how-it-works.html');
+  await page.locator('#roster-form select[name="pattern"]').selectOption({ label: '8:6 (8 on, 6 off)' });
+  await page.goto('/search.html');
+  await expect(page.locator('#results-heading')).toHaveText('Homes around Perth, WA');
+  await expect(card(page, SEED.allFree)).toBeVisible();
+  await expect(cards(page).locator('.fit-badge')).toHaveCount(0);
+  await expect(page.getByLabel('Location')).toHaveValue('');
+  expect(new URL(page.url()).search).toBe('');
+  expect(events).not.toContain('search_performed');
+  // A real search takes over from there, and is counted.
+  await page.getByLabel('Location').fill('Baldivis, WA');
+  await page.getByRole('button', { name: 'Search homes' }).click();
+  await expect(page.locator('#results-heading')).not.toHaveText('Homes around Perth, WA');
+  expect(new URL(page.url()).searchParams.get('place')).toBe(String(BALDIVIS));
+  await expect.poll(() => events).toContain('search_performed');
 });
 
 test('AC-003-1 searching never brings the exact address, the host email or phone to the browser', async ({ page }) => {

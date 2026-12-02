@@ -53,8 +53,9 @@ test('BR-TRU-008 Safety shows "Before you agree" with the same four tips as the 
 
 test('#20 How it works explains both sides and leads to search and to listing a place', async ({ page }) => {
   await page.goto('/how-it-works.html');
-  await expect(page.getByRole('heading', { name: 'Looking for a place' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Have a room to share' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Looking for a place' })).toBeVisible();
+  await page.getByRole('button', { name: 'I have a room to share' }).click();
+  await expect(page.getByRole('region', { name: 'Have a room to share' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Search homes' })).toHaveAttribute('href', 'search.html');
   await expect(page.getByRole('link', { name: 'List a place' })).toHaveAttribute('href', 'list.html');
   await expect(page.getByText("SwingMate doesn't take payments, bookings or contracts.", { exact: false })).toBeVisible();

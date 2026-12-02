@@ -138,6 +138,20 @@ function customItems() {
   return box;
 }
 
+function locationIcon() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: '18', height: '18', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'aria-hidden': 'true' })) svg.setAttribute(k, v);
+  for (const d of ['M12 2v3', 'M12 19v3', 'M2 12h3', 'M19 12h3']) {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
+  }
+  const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  for (const [k, v] of Object.entries({ cx: '12', cy: '12', r: '6' })) ring.setAttribute(k, v);
+  svg.append(ring);
+  return svg;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Step 1: where it is and what it is
 // ---------------------------------------------------------------------------------------------
@@ -163,16 +177,17 @@ function stepWhere() {
   };
   let drawing = null;
   const drawMap = () => {
-    if (!state.place) return null;
+    const pin = l.address?.lat != null ? { lat: l.address.lat, lng: l.address.lng } : null;
+    const center = state.place ?? pin;
+    if (!center) return null;
     drawing ??= drawPinMap(mapBox, {
-      center: { lat: state.place.lat, lng: state.place.lng },
+      center: { lat: center.lat, lng: center.lng },
       pin,
       onPick: (point) => { setPoint(point); mapNote.textContent = 'The home is marked. Tap again to move it.'; },
       onFail: fallback,
     });
     return drawing;
   };
-  const pin = l.address?.lat != null ? { lat: l.address.lat, lng: l.address.lng } : null;
 
   suburb.addEventListener('change', async () => {
     const id = await resolveSuburb(suburb.value, known);
@@ -193,10 +208,31 @@ function stepWhere() {
   });
   requestAnimationFrame(drawMap);
 
+  // "Use my location" (decided 2 Dec 2026): the browser's own location puts the pin, so the
+  // address never goes to another service (BR-TRU-003). Only the pin keeps it, in listing_private.
+  const locate = el('button', { type: 'button', class: 'btn btn-secondary btn-sm locate-btn', id: 'use-location' }, locationIcon(), 'Use my location');
+  locate.hidden = !('geolocation' in navigator);
+  locate.addEventListener('click', () => {
+    locate.disabled = true;
+    mapNote.textContent = 'Finding where you are…';
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      locate.disabled = false;
+      const point = { lat: Number(pos.coords.latitude.toFixed(6)), lng: Number(pos.coords.longitude.toFixed(6)) };
+      setPoint(point);
+      const ready = await (drawing ?? drawMap());
+      ready?.place(point);
+      mapNote.textContent = 'We marked where you are. If the home is somewhere else, tap the map to move the pin.';
+    }, () => {
+      locate.disabled = false;
+      mapNote.textContent = 'We couldn’t get your location. Tap the map where the home is.';
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  });
+
   return [
     el('label', { class: 'field' }, 'Suburb', suburb), options,
     el('label', { class: 'field' }, 'Street address', line, el('span', { class: 'hint' }, WIZARD_TEXTS.addressHint)),
-    el('div', { class: 'stack-tight' }, el('span', { class: 'field-label' }, 'Mark the home on the map'), mapBox, mapNote),
+    el('div', { class: 'stack-tight' },
+      el('div', { class: 'pin-head' }, el('span', { class: 'field-label' }, 'Mark the home on the map'), locate), mapBox, mapNote),
     el('fieldset', { class: 'field plain' }, el('legend', {}, 'What are you offering?'),
       choice('What are you offering?', PLACE_TYPE_LABELS, l.placeType, (k) => { l.placeType = k; refreshNav(); })),
     el('fieldset', { class: 'field plain' }, el('legend', {}, 'Bathroom'),

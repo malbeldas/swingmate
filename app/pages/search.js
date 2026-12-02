@@ -3,7 +3,8 @@
 // the filters and the order run here with core/ (DEC-104).
 import { getClient } from '../db.js';
 import { initEvents, trackEvent } from '../events.js';
-import { el, skeletonResults } from '../ui/dom.js';
+import { el, emptyState as statePanel, skeletonResults } from '../ui/dom.js';
+import { startTour } from '../ui/tour.js';
 import { initAccountMenu } from '../ui/account-menu.js';
 import { openRosterPicker } from '../ui/roster-picker.js';
 import { loadSaved, saveButton } from '../ui/save-button.js';
@@ -46,16 +47,38 @@ const today = () => todayIn(state.place?.timezone ?? DEFAULT_ZONE);
 // First visit strip (DEC-016, AC-002-5)
 // ---------------------------------------------------------------------------------------------
 
+let tour = null;
+
 function firstVisitDone() {
   try { localStorage.setItem(FIRST_VISIT_KEY, '1'); } catch { /* storage off: it shows again */ }
-  document.getElementById('first-visit').hidden = true;
+  const open = tour;
+  tour = null;
+  open?.close('done');
 }
 
-function initFirstVisit() {
+// The first visit is a short tour over the real page: a window next to each part, in order
+// (DEC-016, UC-002 A0). Skipping, finishing or saving a roster ends it for good (AC-002-5).
+function startFirstVisit(pickRoster) {
   let done = false;
   try { done = localStorage.getItem(FIRST_VISIT_KEY) === '1'; } catch { /* storage off */ }
-  document.getElementById('first-visit').hidden = done;
-  document.getElementById('first-visit-close').addEventListener('click', firstVisitDone);
+  if (done || tour) return;
+  tour = startTour({
+    id: 'first-visit',
+    label: 'How SwingMate works',
+    finishLabel: 'Start searching',
+    onDone: (reason) => {
+      tour = null;
+      try { localStorage.setItem(FIRST_VISIT_KEY, '1'); } catch { /* storage off */ }
+      if (reason === 'finish') form.place.focus();
+    },
+    steps: [
+      { target: '#search-form .search-place', title: 'Where do you need a room?', text: 'Type a suburb or city. Add your dates if you know them.' },
+      { target: '#roster-btn', title: 'Add your roster', text: 'Pick your swing once. We work out the nights you sleep in town, including the night you fly home.',
+        actions: () => [el('button', { type: 'button', class: 'btn btn-secondary btn-sm', id: 'first-visit-roster', onclick: () => { firstVisitDone(); pickRoster(); } }, 'Add my roster')] },
+      { target: '.result-card .card-weeks', title: 'See who fits', text: 'Every home shows the nights it’s free. With your roster or dates, Great fits come first and homes that don’t fit never show.' },
+      { target: '.result-card .result-actions a.btn-secondary', title: 'Message the host', text: 'Open a home and ask about it in SwingMate. You only need an account when you send.' },
+    ],
+  });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -127,6 +150,7 @@ async function submit(e) {
     state.radiusKm = null;
     fillRadius();
   }
+  state.featured = false;
   state.radiusKm = chosenRadius(Number(form.radius.value), state.place);
   state.checkIn = checkIn;
   state.checkOut = checkOut;
@@ -140,10 +164,29 @@ async function submit(e) {
 
 // Before the first search: say what to do instead of leaving an empty page under the form.
 function startState() {
-  return el('div', { class: 'card stack empty-state start-state', id: 'search-start' },
-    el('h2', {}, 'Where do you need a room?'),
-    el('p', { class: 'text-2' }, 'Type a suburb or city above. Add your dates or your roster to see only the homes that are free when you’re in town.'),
-    el('a', { class: 'btn-text', href: 'find.html' }, 'Work a roster? Find your match step by step'));
+  const box = statePanel({
+    id: 'search-start',
+    title: 'Where do you need a room?',
+    text: 'Type a suburb or city above. Add your dates or your roster to see only the homes that are free when you’re in town.',
+    actions: [el('a', { class: 'btn-text', href: 'find.html' }, 'Work a roster? Find your match step by step')],
+  });
+  box.classList.add('start-state');
+  return box;
+}
+
+// Before the first search the page is never empty: the newest homes around the pilot city, newest
+// first and without a fit (BR-FIT-006), with the place left blank for the person to type. Only
+// real homes from the base (BR-TRU-006); with none, the start panel says what to do.
+const FEATURED_PLACE_ID = 51230; // Perth (INT-006)
+
+async function showFeatured() {
+  state.place = await getPlace(FEATURED_PLACE_ID);
+  if (!state.place) { fillRadius(); return results.replaceChildren(startState()); }
+  state.radiusKm = chosenRadius(50, state.place);
+  fillRadius();
+  state.featured = true;
+  await load();
+  if (!state.rows?.length) { state.featured = false; state.place = null; state.items = null; filtersBox.hidden = true; fillRadius(); results.replaceChildren(startState()); }
 }
 
 async function load() {
@@ -164,7 +207,7 @@ async function load() {
   }
   state.rows = data ?? [];
   recompute();
-  trackSearch();
+  if (!state.featured) trackSearch(); // the preloaded list is not a search (BR-ANL-001)
 }
 
 // BR-ANL-001 search_performed: how many homes of each fit came back, never the place typed.
@@ -186,7 +229,8 @@ function showNear(view) {
 
 function recompute() {
   state.start = searchStart(state, today());
-  state.need = needFor({ checkIn: state.checkIn, checkOut: state.checkOut, roster: state.roster }, today());
+  // The preloaded list shows every home, without a fit, even with a roster in hand (BR-FIT-006).
+  state.need = needFor(state.featured ? {} : { checkIn: state.checkIn, checkOut: state.checkOut, roster: state.roster }, today());
   state.items = state.rows.map((row) => withFit(row, state.need, state.start));
   renderDatesHint();
   renderResults();
@@ -314,14 +358,14 @@ function renderResults() {
   results.replaceChildren(...[
     el('div', { class: 'results-head' },
       el('div', {},
-        el('h1', { id: 'results-heading' }, resultsHeading(view.shown.length, state.place.label)),
-        el('span', { class: 'small text-2' }, view.hasFit ? TEXTS.sortNote : TEXTS.sortNoteNoFit)),
+        el('h1', { id: 'results-heading' }, state.featured ? `Homes around ${state.place.label}` : resultsHeading(view.shown.length, state.place.label)),
+        el('span', { class: 'small text-2' }, state.featured ? 'Type where you need a room above, and add your dates or roster to see who fits.' : view.hasFit ? TEXTS.sortNote : TEXTS.sortNoteNoFit)),
       legend(view.hasFit)),
     el('div', { class: 'stack' }, view.shown.map(card)),
     view.nearHidden > 0 && el('button', { type: 'button', class: 'btn btn-secondary btn-sm', id: 'show-near', onclick: () => showNear(view) },
       `Show near matches (${view.nearHidden})`),
     view.hasFit && view.poorCount > 0 && el('p', { class: 'small text-2' }, TEXTS.poorNote),
-    alertBox(currentSearch),
+    !state.featured && alertBox(currentSearch),
   ].filter(Boolean));
 }
 
@@ -330,7 +374,6 @@ function renderResults() {
 // ---------------------------------------------------------------------------------------------
 
 async function init() {
-  initFirstVisit();
   const db = await getClient();
   initAccountMenu(document.getElementById('account'));
   if (db) initEvents('search');
@@ -360,17 +403,19 @@ async function init() {
   document.getElementById('clear-dates').addEventListener('click', () => { form.checkIn.value = ''; form.checkOut.value = ''; submit(); });
   const pickRoster = () => openRosterPicker({ roster: state.roster, today: today(), onSave: storeRoster });
   document.getElementById('roster-btn').addEventListener('click', pickRoster);
-  document.getElementById('first-visit-roster').addEventListener('click', pickRoster); // UC-002 A0
   filtersBox.addEventListener('change', readFilters);
   // Filters start open beside the list on wide screens and folded above it on phones.
   filtersBox.open = matchMedia('(min-width: 1024px)').matches;
 
   const params = readSearchParams(new URLSearchParams(location.search));
-  if (params.placeId) results.replaceChildren(skeletonResults());
+  results.replaceChildren(skeletonResults());
   state.place = await getPlace(params.placeId);
   state.radiusKm = params.radiusKm;
+  if (!state.place) {
+    await showFeatured();
+    return startFirstVisit(pickRoster); // UC-002 A0, once the list is there to point at
+  }
   fillRadius();
-  if (!state.place) return results.replaceChildren(startState());
   form.place.value = state.place.label;
   known.set(state.place.label, state.place.id);
   if (params.checkIn && params.checkOut) {
@@ -378,6 +423,7 @@ async function init() {
     form.checkOut.value = params.checkOut;
   }
   await submit();
+  startFirstVisit(pickRoster);
   await resumePendingAlert(currentSearch); // UC-006 after a Google sign-in
 }
 

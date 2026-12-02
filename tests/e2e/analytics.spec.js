@@ -64,15 +64,14 @@ test('DEC-019 on swingmate.au GA4 gets a clean address and only the listed event
   }]);
   expect(calls.find((c) => c[1] === 'page_view')).toEqual(['event', 'page_view', { page_location: clean, page_title: await page.title() }]);
 
+  // The button opens How it works; stay on the page to read what was counted.
+  await page.locator('#cta-try').evaluate((a) => a.addEventListener('click', (e) => e.preventDefault()));
   await page.locator('#cta-try').click();
-  await page.locator('#roster-form select[name="pattern"]').selectOption({ label: '8:6 (8 on, 6 off)' });
-  await page.locator('#roster-form select[name="pattern"]').selectOption({ label: '7:7 (7 on, 7 off)' });
   calls = await dataLayer(page);
   const events = calls.filter((c) => c[0] === 'event').map((c) => [c[1], c[2]]);
   expect(events).toEqual([
     ['page_view', { page_location: clean, page_title: await page.title() }],
     ['cta_clicked', { cta: 'try_roster' }],
-    ['roster_example_used', { pattern: '8:6' }],
   ]);
   expect(JSON.stringify(calls)).not.toContain('secret');
   expect(errors).toEqual([]);
