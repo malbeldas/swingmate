@@ -218,4 +218,9 @@ test('UC-020 step 1 "Use my location" pins the home where the phone is, without 
   await expect(page.locator('#pin-note')).toContainText('We marked where you are');
   await expect(page.locator('#pin-map .leaflet-interactive')).toHaveCount(1);
   expect(outside).toEqual([]);
+  // The point stays in the page until it is saved to listing_private (BR-TRU-003): never in the
+  // address bar or the browser's storage.
+  const kept = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }) + location.href);
+  expect(kept).not.toContain('118.60');
+  expect(kept).not.toContain('-20.31');
 });

@@ -231,7 +231,8 @@ function showNear(view) {
 
 function recompute() {
   state.start = searchStart(state, today());
-  state.need = needFor({ checkIn: state.checkIn, checkOut: state.checkOut, roster: state.roster }, today());
+  // The preloaded list shows every home, without a fit, even with a roster in hand (BR-FIT-006).
+  state.need = needFor(state.featured ? {} : { checkIn: state.checkIn, checkOut: state.checkOut, roster: state.roster }, today());
   state.items = state.rows.map((row) => withFit(row, state.need, state.start));
   renderDatesHint();
   renderResults();

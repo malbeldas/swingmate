@@ -106,17 +106,22 @@ test('AC-001-7 a place without homes shows the ways out and never an invented ho
 
 test('UC-001 E1 and E2 an unknown place or bad dates do not search', async ({ page }) => {
   await page.goto('/search.html');
+  // Before any search the homes around the pilot city show; a search that doesn't run leaves them.
+  const heading = page.locator('#results-heading');
+  await expect(heading).toHaveText('Homes around Perth, WA');
   await page.getByLabel('Location').fill('Nowhere at all');
   await page.getByRole('button', { name: 'Search homes' }).click();
   await expect(page.getByText('Choose a suburb or city from the list')).toBeVisible();
-  await expect(cards(page)).toHaveCount(0);
+  await expect(heading).toHaveText('Homes around Perth, WA');
+  expect(new URL(page.url()).search).toBe('');
 
   await page.getByLabel('Location').fill('Baldivis, WA');
   await page.getByLabel('From', { exact: true }).fill(perthDay(10));
   await page.getByLabel('To', { exact: true }).fill(perthDay(5));
   await page.getByRole('button', { name: 'Search homes' }).click();
   await expect(page.getByText('Check-out is after check-in')).toBeVisible();
-  await expect(cards(page)).toHaveCount(0);
+  await expect(heading).toHaveText('Homes around Perth, WA');
+  expect(new URL(page.url()).search).toBe('');
 
   await page.getByLabel('To', { exact: true }).fill(perthDay(12));
   await page.getByRole('button', { name: 'Search homes' }).click();
@@ -205,18 +210,27 @@ test('AC-002-5 UC-002 A0 "Add my roster" in the walkthrough opens the roster pic
   await expect(walk).toHaveCount(0);
 });
 
-test('BR-FIT-006 without a place the page shows the homes around the pilot city, never an empty page', async ({ page }) => {
+test('BR-FIT-006 BR-ANL-001 without a place the page shows the homes around the pilot city, without a fit and without counting a search', async ({ page }) => {
+  const events = [];
+  page.on('request', (req) => {
+    if (req.method() === 'POST' && req.url().includes('/rest/v1/analytics_events')) events.push(...[].concat(req.postDataJSON()).map((e) => e.name));
+  });
+  // A visitor roster from How it works doesn't hide homes from this list.
+  await page.goto('/how-it-works.html');
+  await page.locator('#roster-form select[name="pattern"]').selectOption({ label: '8:6 (8 on, 6 off)' });
   await page.goto('/search.html');
   await expect(page.locator('#results-heading')).toHaveText('Homes around Perth, WA');
   await expect(card(page, SEED.allFree)).toBeVisible();
   await expect(cards(page).locator('.fit-badge')).toHaveCount(0);
   await expect(page.getByLabel('Location')).toHaveValue('');
   expect(new URL(page.url()).search).toBe('');
-  // A real search takes over from there.
+  expect(events).not.toContain('search_performed');
+  // A real search takes over from there, and is counted.
   await page.getByLabel('Location').fill('Baldivis, WA');
   await page.getByRole('button', { name: 'Search homes' }).click();
   await expect(page.locator('#results-heading')).not.toHaveText('Homes around Perth, WA');
   expect(new URL(page.url()).searchParams.get('place')).toBe(String(BALDIVIS));
+  await expect.poll(() => events).toContain('search_performed');
 });
 
 test('AC-003-1 searching never brings the exact address, the host email or phone to the browser', async ({ page }) => {
