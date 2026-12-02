@@ -632,6 +632,21 @@ function refreshNav() {
   if (last) document.getElementById('publish-missing')?.replaceWith(missingList() ?? el('span', { id: 'publish-missing', hidden: true }));
 }
 
+// The steps, as tabs: a published home jumps straight to any step to change it, and a draft goes
+// back to any step already done (UC-020 A1). Saving first, like Back and Next.
+const STEP_NAMES = ['Place', 'Price', 'Photos', 'Nights', 'Review'];
+function stepTabs(step) {
+  const open = (n) => !isDraft() || n < step;
+  return el('nav', { class: 'wizard-progress', 'aria-label': 'Steps' },
+    STEP_NAMES.map((name, i) => {
+      const n = i + 1;
+      return el('button', {
+        type: 'button', class: `wizard-tab${n <= step ? ' done' : ''}`, 'aria-current': n === step ? 'step' : null,
+        disabled: n === step || !open(n) ? true : null, onclick: () => saveAndGo(n),
+      }, el('span', { class: 'wizard-bar', 'aria-hidden': 'true' }), el('span', { class: 'wizard-tab-name' }, name));
+    }));
+}
+
 async function render() {
   const db = await getClient();
   const step = state.step;
@@ -642,8 +657,7 @@ async function render() {
   main.replaceChildren(...[
     el('div', { class: 'stack-tight wizard-head' },
       el('span', { class: 'micro', id: 'step-label' }, `List your place · ${stepLabel(step)}`),
-      el('div', { class: 'wizard-progress', 'aria-hidden': 'true' },
-        Array.from({ length: TOTAL_STEPS }, (_, i) => el('span', { class: i < step ? 'done' : '' }))),
+      stepTabs(step),
       el('h1', { id: 'step-title', tabindex: '-1' }, STEP_TITLES[step - 1])),
     // DEC-016, AC-020-7: one short tip per step; closing it keeps everything typed.
     tipOpen && el('aside', { class: 'tip', id: 'step-tip', 'aria-label': 'Tip' },
@@ -657,7 +671,7 @@ async function render() {
       step > 1
         ? el('button', { type: 'button', class: 'btn btn-secondary btn-sm', id: 'wizard-back', onclick: () => saveAndGo(step - 1) }, 'Back')
         : el('a', { class: 'btn btn-secondary btn-sm', id: 'wizard-back', href: 'account.html#listings' }, 'Cancel'),
-      el('button', { type: 'button', class: 'btn-text', id: 'save-later', onclick: () => saveAndGo(step) }, 'Save and finish later'),
+      !(last && !isDraft()) && el('button', { type: 'button', class: 'btn-text', id: 'save-later', onclick: () => saveAndGo(step) }, isDraft() ? 'Save and finish later' : 'Save'),
       el('button', { type: 'button', class: 'btn btn-primary btn-sm', id: 'wizard-next', onclick: () => (last ? publish() : saveAndGo(step + 1)) }, last ? 'Publish' : 'Next')),
     el('p', { class: 'small text-2', id: 'next-blocked', hidden: true }),
   ].filter(Boolean));

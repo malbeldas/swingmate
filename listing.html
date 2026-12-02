@@ -27,7 +27,12 @@
 
   <main class="section listing-page">
     <div class="wrap stack" id="listing-main" aria-live="polite">
-      <p class="muted">Loading home…</p>
+      <div class="skeleton-detail" role="status" aria-label="Loading home…">
+        <span class="sk sk-line sk-short" aria-hidden="true"></span>
+        <span class="sk sk-heading" aria-hidden="true"></span>
+        <span class="sk sk-line" aria-hidden="true"></span>
+        <span class="sk sk-gallery" aria-hidden="true"></span>
+      </div>
     </div>
   </main>
   <footer class="site-footer">

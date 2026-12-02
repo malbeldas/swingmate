@@ -1,7 +1,7 @@
 // Admin panel, "Billing" (UC-042, BR-PAY-001): turn the message pass on or off for the UAT. Counts
 // only: no names or payments of anyone reach this view.
 import { getClient } from '../db.js';
-import { el } from '../ui/dom.js';
+import { el, loadingState } from '../ui/dom.js';
 import { BILLING_TEXTS, formatPrice } from '../../core/billing.js';
 
 // rerender(focusSelector) redraws the page.
@@ -41,7 +41,7 @@ export function createBilling(rerender) {
         el('h1', { id: 'billing-title', tabindex: '-1' }, BILLING_TEXTS.title),
         el('p', { class: 'small text-2' }, BILLING_TEXTS.intro)),
       s.error && el('p', { class: 'form-error', role: 'alert', id: 'billing-error' }, s.error),
-      !d && !s.error && el('p', { class: 'muted' }, 'Loading…'),
+      !d && !s.error && loadingState('Loading…'),
       d && el('dl', { class: 'billing-facts', id: 'billing-facts' },
         el('dt', {}, 'Status'), el('dd', { id: 'billing-mode' }, on ? 'On' : 'Off'),
         el('dt', {}, 'Pass'), el('dd', {}, `${formatPrice(d.price_cents, d.currency)} · ${d.pass_days} days`),

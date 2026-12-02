@@ -66,6 +66,8 @@ test('AC-020-7 AC-020-4 UC-020 A1 steps, tips, a draft saved for later and kept 
 
   await expect(page.locator('#step-label')).toHaveText('List your place · Step 1 of 5');
   await expect(page.locator('#step-title')).toHaveText('Where is it and what are you offering?');
+  // A draft can't skip ahead: later steps open with Next.
+  await expect(page.locator('.wizard-progress').getByRole('button', { name: 'Photos' })).toBeDisabled();
   // UC-020 E1: Next is disabled and says what is missing.
   await page.getByLabel('Suburb').fill('');
   await page.getByLabel('Suburb').dispatchEvent('change');
@@ -179,6 +181,14 @@ test('UC-020 AC-020-1 AC-020-2 AC-020-8 the host publishes, photos lose their EX
   const pub = await res.json();
   expect(pub.status).toBe('active');
   expect(JSON.stringify(pub)).not.toContain('Secret Crescent');
+
+  // UC-020 A1, editing a live home: every step is one tap away from the review, no Back chain.
+  await page.goto(`/list.html?id=${id}`);
+  await expect(page.locator('#step-label')).toHaveText('List your place · Step 5 of 5');
+  await expect(page.locator('.wizard-progress').getByRole('button', { name: 'Review' })).toHaveAttribute('aria-current', 'step');
+  await page.locator('.wizard-progress').getByRole('button', { name: 'Photos' }).click();
+  await expect(page.locator('#step-label')).toHaveText('List your place · Step 3 of 5');
+  await expect(page.locator('.wizard-progress').getByRole('button', { name: 'Nights' })).toBeEnabled();
 
   // Leave the seed host's count as it was (BR-LST-007): delete the test listing.
   const session = await (await authPost(request, 'token?grant_type=password', { email: SEED_HOST.email, password: SEED_HOST.password })).json();

@@ -1,7 +1,7 @@
 // Admin panel, "Metrics": the pilot funnel week by week (observability.md §3, #29). Counts only:
 // no names, emails or messages ever reach this view (BR-ANL-002).
 import { getClient } from '../db.js';
-import { el } from '../ui/dom.js';
+import { el, loadingState } from '../ui/dom.js';
 import { METRIC_TEXTS, METRICS, metricsRows } from '../../core/analytics.js';
 
 const WEEKS = 8;
@@ -43,7 +43,7 @@ export function createMetrics(rerender) {
       s.error && el('div', { class: 'stack-tight' },
         el('p', { class: 'form-error', role: 'alert' }, s.error),
         el('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: load }, 'Try again')),
-      !s.error && (s.loading || !s.rows) && el('p', { class: 'muted' }, 'Loading metrics…'),
+      !s.error && (s.loading || !s.rows) && loadingState('Loading metrics…'),
       !s.error && !s.loading && s.rows && table(),
       el('p', { class: 'small text-2' }, METRIC_TEXTS.targets));
   }

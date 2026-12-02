@@ -348,11 +348,6 @@ body.has-message-bar .listing-page { padding-bottom: 96px; }
 .composer .field { width: 100%; }
 .composer textarea { width: 100%; box-sizing: border-box; }
 .badge.missing { background: var(--cream); color: var(--muted); }
-/* Signed in on a phone: the account links take their own row under the logo, so nothing scrolls sideways. */
-.site-header .wrap { flex-wrap: wrap; row-gap: var(--s-2); }
-@media (max-width: 479px) {
-  .site-header .account:not([hidden]) { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
-}
 
 /* UC-034: report and block. --danger is for reporting (design-system.md). */
 .btn-danger { background: var(--danger); color: var(--white); border: 0; }
@@ -410,9 +405,15 @@ body.has-message-bar .listing-page { padding-bottom: 96px; }
 .wizard { max-width: 760px; }
 .wizard-head h1 { font-size: var(--t-h2); line-height: var(--t-h2-lh); }
 .wizard-head h1:focus { outline: none; }
-.wizard-progress { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--s-1); }
-.wizard-progress span { display: block; height: 6px; border-radius: 3px; background: var(--line); }
-.wizard-progress span.done { background: var(--navy); }
+/* The steps as tabs: a bar and a short name; done steps are navy, the current one has an amber bar. */
+.wizard-progress { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-1); }
+.wizard-tab { display: flex; flex-direction: column; gap: var(--s-1); align-items: stretch; padding: var(--s-1) 0; min-height: 36px; background: none; border: 0; font: inherit; font-size: var(--t-micro); line-height: var(--t-micro-lh); font-weight: 600; color: var(--muted); text-align: left; cursor: pointer; }
+.wizard-tab:disabled { cursor: default; }
+.wizard-bar { display: block; height: 6px; border-radius: 3px; background: var(--line); }
+.wizard-tab.done .wizard-bar { background: var(--navy); }
+.wizard-tab.done { color: var(--navy); }
+.wizard-tab[aria-current='step'] .wizard-bar { background: var(--amber); }
+.wizard-tab:not(:disabled):hover .wizard-tab-name { text-decoration: underline; }
 .tip { display: flex; gap: var(--s-2); align-items: flex-start; justify-content: space-between; background: var(--teal-soft); color: var(--teal-ink); border-radius: var(--r-sm); padding: var(--s-3); font-size: var(--t-small); font-weight: 500; }
 .tip .icon-btn { flex: none; color: inherit; }
 .field-label { font-weight: 600; font-size: var(--t-small); }
@@ -602,11 +603,20 @@ h1, h2 { letter-spacing: -0.02em; }
 .hero-photo:hover .hero-caption strong, .hero-photo:focus-visible .hero-caption strong { text-decoration: underline; }
 .hero-v3 .home-search .btn { grid-column: 1 / -1; }
 @media (min-width: 1024px) {
-  .hero-grid.with-photo { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: var(--s-8); }
-  .hero-grid.with-photo .hero-photo { margin-top: var(--s-12); }
-  .hero-grid.with-photo .home-search { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .hero-grid.with-photo .home-search .search-place, .hero-grid.with-photo .home-search .btn, .hero-grid.with-photo .home-search .search-roster { grid-column: 1 / -1; }
+  /* Copy and photo side by side, the photo as tall as the copy; the search runs the full width
+     under both as one bar, and the three promises sit in a row under it. Nothing hangs alone. */
+  .hero-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'copy' 'cta' 'form' 'ticks'; column-gap: var(--s-8); row-gap: var(--s-6); }
+  .hero-grid.with-photo { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); grid-template-areas: 'copy photo' 'cta photo' 'form form' 'ticks ticks'; }
+  .hero-grid .hero-copy { grid-area: copy; align-self: end; }
+  .hero-grid .cta-row { grid-area: cta; }
+  .hero-grid .home-search { grid-area: form; }
+  .hero-grid .ticks { grid-area: ticks; flex-direction: row; flex-wrap: wrap; gap: var(--s-2) var(--s-6); }
+  .hero-grid .hero-photo { grid-area: photo; aspect-ratio: auto; min-height: 340px; }
+  .hero-v3 .home-search { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.5fr) auto; }
+  .hero-v3 .home-search .btn[type='submit'] { grid-column: auto; padding-inline: var(--s-6); }
 }
+.hero-photo.is-loading { animation: placeholder 1.4s ease-in-out infinite; }
+.hero-photo.is-loading .hero-caption, .hero-photo.is-loading img { visibility: hidden; }
 
 .swing-demo { margin: var(--s-8) 0 0; padding-top: var(--s-4); border-top: var(--rule); display: flex; flex-direction: column; gap: var(--s-4); }
 .swing-rows { display: flex; flex-direction: column; gap: var(--s-3); }
@@ -686,3 +696,109 @@ section[id], [id='your-nights'] .card { scroll-margin-top: var(--s-6); }
 .night-picker .week button.night:last-of-type { border-radius: 0 var(--r-pill) var(--r-pill) 0; }
 #places-title { font-size: var(--t-display-2); line-height: var(--t-display-2-lh); letter-spacing: -0.03em; }
 .results .result-top, .results .result-bottom, .results .card-weeks { align-self: stretch; }
+
+/* ---------------------------------------------------------------------------------------------
+   Polish (states and frame): the footer always sits at the bottom, loading is centred where the
+   content goes and only shows after a short wait, skeletons keep the shape of what is coming,
+   and the signed-in header stays on one line at every width. Tokens only.
+   --------------------------------------------------------------------------------------------- */
+body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+body > main { flex: 1 0 auto; }
+body > .site-footer { flex: none; }
+
+.loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-3); min-height: 40vh; color: var(--muted); font-size: var(--t-small); text-align: center; animation: appear 0.2s ease-out 0.25s both; }
+.spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--navy); animation: spin 0.8s linear infinite; }
+.sk { display: block; border-radius: var(--r-sm); background: var(--sand); animation: placeholder 1.4s ease-in-out infinite; }
+.sk-line { height: 14px; width: 100%; }
+.sk-short { width: 40%; }
+.sk-title { height: 20px; width: 70%; }
+.sk-heading { height: 44px; width: min(520px, 80%); border-radius: var(--r-sm); }
+.sk-gallery { width: 100%; aspect-ratio: 4 / 3; border-radius: var(--r-md); }
+.sk-photo { width: 100%; aspect-ratio: 4 / 3; border-radius: var(--r-md); }
+.sk-lines { display: flex; flex-direction: column; gap: var(--s-2); padding-top: var(--s-2); }
+.skeleton-detail, .skeleton-list { display: flex; flex-direction: column; gap: var(--s-4); animation: appear 0.2s ease-out 0.15s both; }
+.skeleton-result { display: grid; gap: var(--s-3); padding-bottom: var(--s-4); border-bottom: 1px solid var(--line); }
+@media (min-width: 768px) {
+  .skeleton-result { grid-template-columns: 240px minmax(0, 1fr); gap: var(--s-5); }
+  .sk-gallery { aspect-ratio: auto; height: 492px; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes placeholder { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 2.4s; }
+  .sk, .hero-photo.is-loading { animation: none; }
+}
+
+.start-state { align-items: flex-start; }
+.start-state h2 { font-size: var(--t-h3); line-height: var(--t-h3-lh); }
+.start-state .btn-text { padding-left: 0; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Header: one line at every width. Logged out: Log in and Sign up beside the logo. Signed in: a Menu
+   button on phones; on wide screens Search homes, List your place, Messages and the name, which
+   opens My account, Reports and Log out. Links look like links in the nav, never underlined. */
+.site-header .wrap { flex-wrap: nowrap; }
+.site-header .brand { min-width: 0; }
+.account { position: relative; flex: none; gap: var(--s-1); }
+.account-link { display: flex; align-items: center; min-height: 44px; padding: 0 var(--s-3); border: 0; background: none; font: inherit; font-size: var(--t-small); font-weight: 600; color: var(--navy); text-decoration: none; white-space: nowrap; cursor: pointer; border-radius: var(--r-sm); }
+.account-link:hover { background: var(--sand); }
+.account-hello { display: none; }
+.account-toggle { min-height: 40px; }
+.account-panel { display: none; position: absolute; right: 0; top: calc(100% + var(--s-2)); z-index: 30; min-width: 220px; flex-direction: column; padding: var(--s-2); background: var(--white); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-card); }
+.account-panel.open { display: flex; }
+.account-panel .account-sub { display: flex; flex-direction: column; border-top: 1px solid var(--line); margin-top: var(--s-1); padding-top: var(--s-1); }
+@media (max-width: 479px) {
+  .site-header .wrap { gap: var(--s-2); }
+  .wordmark { font-size: 20px; }
+  .brand { gap: var(--s-2); }
+  .account .btn-text { padding: var(--s-2); }
+}
+@media (min-width: 1024px) {
+  .account-toggle { display: none; }
+  .account-panel { display: flex; position: static; flex-direction: row; align-items: center; min-width: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+  .account-subwrap { position: relative; }
+  .account-hello { display: flex; align-items: center; gap: var(--s-1); min-height: 44px; padding: 0 var(--s-3); border: 1.5px solid var(--line); border-radius: var(--r-pill); background: var(--white); font: inherit; font-size: var(--t-small); font-weight: 600; color: var(--navy); cursor: pointer; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+  .account-hello::after { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); margin-left: var(--s-1); }
+  .account-hello[aria-expanded='true']::after { transform: translateY(1px) rotate(-135deg); }
+  .account-panel .account-sub { display: none; position: absolute; right: 0; top: calc(100% + var(--s-2)); z-index: 30; min-width: 200px; margin: 0; padding: var(--s-2); background: var(--white); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-card); }
+  .account-panel .account-sub.open { display: flex; }
+  /* Signed in, the home's own section links give way so the header never crowds. */
+  .site-header:has(.account-panel) .site-nav { display: none; }
+}
+@media (min-width: 1280px) { .site-header:has(.account-panel) .site-nav { display: flex; } }
+@media (max-width: 1023px) { .site-header:has(.account-panel) .site-nav { display: none; } }
+
+/* Detail head: title on the left, price and actions on the right, on the same baseline. */
+@media (min-width: 768px) {
+  .listing-page .detail-head { flex-wrap: nowrap; align-items: flex-end; }
+  .listing-page .detail-head > :first-child { flex: 1 1 auto; min-width: 0; }
+  .listing-page .detail-head > .detail-price { flex: none; }
+}
+
+/* The listing preview and any gallery with fewer than five photos: no empty cells, no stretched photo. */
+@media (min-width: 768px) {
+  .gallery:has(> .gallery-item:nth-child(-n + 4):last-child) .gallery-item { aspect-ratio: auto; }
+  .gallery:has(> .gallery-item:only-child) { grid-template-columns: 1fr; grid-template-rows: 420px; }
+  .gallery:has(> .gallery-item:nth-child(2):last-child) { grid-template-columns: 1fr 1fr; grid-template-rows: 360px; }
+  .gallery:has(> .gallery-item:nth-child(2):last-child) .gallery-item:first-child,
+  .gallery:has(> .gallery-item:nth-child(3):last-child) .gallery-item:first-child,
+  .gallery:has(> .gallery-item:nth-child(4):last-child) .gallery-item:first-child { grid-row: auto; }
+  .gallery:has(> .gallery-item:nth-child(3):last-child) { grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 320px; }
+  .gallery:has(> .gallery-item:nth-child(4):last-child) { grid-template-columns: 2fr 1fr 1fr; grid-template-rows: repeat(2, 200px); }
+  .gallery:has(> .gallery-item:nth-child(4):last-child) .gallery-item:first-child { grid-row: span 2; }
+  .preview .gallery { grid-template-rows: repeat(2, 180px); }
+}
+
+/* Detail head on wide screens: price and its line beside the two actions, so the block is as tall
+   as the title and they share one line instead of the price floating above the title. */
+@media (min-width: 1024px) {
+  .listing-page .detail-head { align-items: center; }
+  .listing-page .detail-price { display: grid; grid-template-columns: auto auto auto; grid-template-areas: 'price save cta' 'line save cta'; column-gap: var(--s-3); row-gap: 0; align-items: center; text-align: right; }
+  .listing-page .detail-price > strong { grid-area: price; }
+  .listing-page .detail-price > .small { grid-area: line; }
+  .listing-page .detail-price > .save-wrap { grid-area: save; margin: 0; padding-left: var(--s-3); }
+  .listing-page .detail-price > .detail-cta { grid-area: cta; margin: 0; }
+}
+
+/* Results: until the filters show (first load, or before any search) the list takes the full width. */
+.results-layout:has(> .filters[hidden]) { grid-template-columns: minmax(0, 1fr); }

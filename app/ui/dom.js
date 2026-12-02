@@ -15,3 +15,17 @@ export function el(tag, attrs = {}, ...children) {
   }
   return node;
 }
+
+// Loading: centred in the space the content will take, and only shown when the wait is longer than
+// a blink (CSS delays it), so fast loads never flash it. role=status reads the text once.
+export function loadingState(text) {
+  return el('div', { class: 'loading', role: 'status' }, el('span', { class: 'spinner', 'aria-hidden': 'true' }), el('span', {}, text));
+}
+
+// Results loading: rows shaped like the real ones, so nothing jumps when they arrive.
+export function skeletonResults(count = 3) {
+  return el('div', { class: 'skeleton-list', role: 'status', 'aria-label': 'Loading homes…' },
+    Array.from({ length: count }, () => el('div', { class: 'skeleton-result', 'aria-hidden': 'true' },
+      el('span', { class: 'sk sk-photo' }),
+      el('span', { class: 'sk-lines' }, el('span', { class: 'sk sk-line sk-title' }), el('span', { class: 'sk sk-line' }), el('span', { class: 'sk sk-line sk-short' })))));
+}
