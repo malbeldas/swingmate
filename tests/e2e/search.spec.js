@@ -188,8 +188,18 @@ test('AC-002-5 the first-visit tour points at each real part of the page, and Sk
   await nextTo(page, '.result-card .card-weeks');
   await tour.getByRole('button', { name: 'Back' }).click();
   await expect(tour.locator('.tour-title')).toHaveText('Add your roster');
-  // The page keeps working under the tour.
-  await expect(cards(page).first().getByRole('link', { name: 'View home' })).toBeEnabled();
+  await nextTo(page, '#roster-btn');
+  // While it is open the page stays still: no scrolling and no clicks behind the window.
+  // Wait for the tour's own smooth scroll to the step to land before measuring.
+  let before = -1;
+  await expect.poll(async () => { const y = await page.evaluate(() => scrollY); const same = y === before; before = y; return same; }, { intervals: [200] }).toBe(true);
+  await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => scrollY)).toBe(before);
+  const link = await cards(page).first().getByRole('link', { name: 'View home' }).boundingBox();
+  await page.mouse.click(link.x + link.width / 2, link.y + link.height / 2);
+  await expect(page).toHaveURL(/search\.html/);
+  await expect(tour).toBeVisible();
   await tour.getByRole('button', { name: 'Skip tour', exact: true }).first().click();
   await expect(tour).toHaveCount(0);
   await expect(page.locator('.tour-ring')).toHaveCount(0);
@@ -235,7 +245,7 @@ test('BR-FIT-006 BR-ANL-001 without a place the page shows the homes around the 
   });
   // A visitor roster from How it works doesn't hide homes from this list.
   await page.goto('/how-it-works.html');
-  await page.locator('#roster-form select[name="pattern"]').selectOption({ label: '8:6 (8 on, 6 off)' });
+  await page.locator('#roster-chips').getByRole('button', { name: '8:6' }).click();
   await page.goto('/search.html');
   await expect(page.locator('#results-heading')).toHaveText('Homes around Perth, WA');
   await expect(card(page, SEED.allFree)).toBeVisible();
@@ -266,4 +276,17 @@ test('AC-003-1 searching never brings the exact address, the host email or phone
     expect(body).not.toContain('61400000999');
   }
   expect(await page.content()).not.toContain('Private St');
+});
+
+test('"Search homes" calls for attention while the bar has changes not searched yet', async ({ page }) => {
+  await page.goto(`/search.html?place=${BALDIVIS}`);
+  await expect(cards(page).first()).toBeVisible();
+  const submit = page.locator('#search-submit');
+  await expect(submit).not.toHaveClass(/btn-cta/);
+  await page.locator('#search-form [name=checkIn]').fill(perthDay(7));
+  await expect(submit).toHaveClass(/btn-cta/);
+  await expect(submit).toHaveCSS('animation-name', 'cta-ring');
+  await page.locator('#search-form [name=checkOut]').fill(perthDay(21));
+  await submit.click();
+  await expect(submit).not.toHaveClass(/btn-cta/);
 });

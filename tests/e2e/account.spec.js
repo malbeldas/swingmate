@@ -107,7 +107,7 @@ test('BR-PRV-002 a photo is re-encoded to JPEG before upload, and UC-032 E1 a wr
 
 test('AC-002-4 the roster a visitor tried is offered, filled in, when they sign up', async ({ page, request }, testInfo) => {
   await page.goto('/how-it-works.html');
-  await page.locator('#roster-form select[name="pattern"]').selectOption({ label: '8:6 (8 on, 6 off)' });
+  await page.locator('#roster-chips').getByRole('button', { name: '8:6' }).click();
 
   const email = uniqueEmail(testInfo, 'roster');
   await page.getByRole('button', { name: 'Sign up', exact: true }).click();

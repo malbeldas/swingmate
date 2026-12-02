@@ -133,6 +133,7 @@ async function storeRoster(roster) {
 
 async function submit(e) {
   e?.preventDefault();
+  document.getElementById('search-submit')?.classList.remove('btn-cta');
   const label = form.place.value;
   const placeId = label ? await resolveSuburb(label, known) : null;
   const checkIn = form.checkIn.value || null;
@@ -399,6 +400,10 @@ async function init() {
   form.checkOut.min = addDays(t, 1);
   form.checkIn.addEventListener('change', () => { if (form.checkIn.value) form.checkOut.min = addDays(form.checkIn.value, 1); });
   form.addEventListener('submit', submit);
+  // "Search homes" calls for attention while the bar has changes not searched yet (Maxi, 2 Dec 2026).
+  const dirty = (e) => { if (e.target !== form.radius) document.getElementById('search-submit').classList.add('btn-cta'); };
+  form.addEventListener('input', dirty);
+  form.addEventListener('change', dirty);
   form.radius.addEventListener('change', () => { if (state.place) submit(); });
   document.getElementById('clear-dates').addEventListener('click', () => { form.checkIn.value = ''; form.checkOut.value = ''; submit(); });
   const pickRoster = () => openRosterPicker({ roster: state.roster, today: today(), onSave: storeRoster });

@@ -5,6 +5,7 @@
 // BR-TRU-003); nothing about the listing goes to localStorage, the address bar or the events.
 import { initEvents, trackEvent } from '../events.js';
 import { getClient } from '../db.js';
+import { startTour } from '../ui/tour.js';
 import { el } from '../ui/dom.js';
 import { initAccountMenu } from '../ui/account-menu.js';
 import { openAuthSheet } from '../ui/auth-sheet.js';
@@ -766,7 +767,33 @@ async function start() {
   // "Save and finish later" comes back to the first step with something missing (UC-020 A1).
   const asked = Number(new URLSearchParams(location.search).get('step'));
   state.step = asked >= 1 && asked <= TOTAL_STEPS ? asked : (id ? (firstIncompleteStep(state.listing, account()) || TOTAL_STEPS) : 1);
-  render();
+  await render();
+  if (!id && !asked) hostTour();
+}
+
+// The first time someone lists a place, a short tour over the real wizard (DEC-016), like the
+// one on the results page. Skipping or finishing it ends it for good in this browser; the flag
+// holds no personal data. Editing a home never shows it.
+const HOST_TOUR_KEY = 'swingmate.hostTourDone';
+
+function hostTour() {
+  try { if (localStorage.getItem(HOST_TOUR_KEY) === '1') return; } catch { return; }
+  startTour({
+    id: 'host-tour',
+    label: 'How listing works',
+    finishLabel: 'Let’s start',
+    onDone: (reason) => {
+      try { localStorage.setItem(HOST_TOUR_KEY, '1'); } catch { /* storage off */ }
+      if (reason === 'finish') document.querySelector('#step-1 [name=suburb]')?.focus();
+    },
+    steps: [
+      { target: '.wizard-progress', title: 'Five short steps', text: 'Place, price, photos, nights and a last look before you publish. You can go back to any step you’ve done.' },
+      { target: '#step-1 [name=suburb]', title: 'Where is it?', text: 'Pick the suburb. People who search see only the suburb and a circle around it, never your street.' },
+      { target: '#step-1 .pin-head', title: 'Mark the home', text: 'Tap the map where the home is, or use your location. Only you see the pin.' },
+      { target: '#save-later', title: 'Finish later', text: 'Everything you type is kept as a draft. Come back any time from My account.' },
+      { target: '#wizard-next', title: 'Next saves as you go', text: 'Your home goes live only when you publish it on the last step.' },
+    ],
+  });
 }
 
 async function init() {

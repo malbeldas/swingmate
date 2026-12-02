@@ -948,3 +948,80 @@ body > .site-footer { flex: none; }
   .tour-pop.tour-in { animation: walk-in 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 }
 @media (prefers-reduced-motion: reduce) { .tour-ring { transition: none; } }
+/* While the tour is open the page doesn't scroll and nothing behind the window takes a click. */
+html.tour-open { overflow: hidden; overscroll-behavior: none; }
+html.tour-open body { overflow: hidden; }
+.tour-shield { position: fixed; inset: 0; z-index: 899; background: transparent; touch-action: none; }
+
+/* "Your nights in town" (how-it-works.html): controls on one side, the answer as a picture on the
+   other (one big number, a Monday-to-Sunday calendar with an icon per night) and an example room
+   as one line of dots. Few words; the picture does the talking. */
+.nights-card { display: grid; gap: var(--s-6); padding: var(--s-6); }
+.nights-controls h2 { margin: 0; }
+.nights-controls .eyebrow { margin: 0; }
+.roster-chips button { min-width: 64px; font-variant-numeric: tabular-nums; }
+.check.switch { align-items: center; gap: var(--s-3); color: var(--text-2); }
+.check.switch input { appearance: none; -webkit-appearance: none; width: 40px; height: 24px; margin: 0; border-radius: 12px; background: var(--line); position: relative; cursor: pointer; transition: background 0.2s; flex: none; }
+.check.switch input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--white); box-shadow: 0 1px 2px rgb(21 34 56 / 25%); transition: transform 0.2s; }
+.check.switch input:checked { background: var(--teal); }
+.check.switch input:checked::after { transform: translateX(16px); }
+.check.switch input:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.nights-result { gap: var(--s-3); }
+.nights-stat { margin: 0; display: flex; align-items: baseline; gap: var(--s-2); flex-wrap: wrap; }
+.stat-num { font-family: var(--font-display); font-size: 64px; line-height: 1; color: var(--amber); letter-spacing: -0.02em; }
+.stat-text { font-family: var(--font-display); font-size: var(--t-h3); line-height: var(--t-h3-lh); color: var(--navy); }
+.nights-cal { display: grid; gap: var(--s-1); }
+.nights-dow, .nights-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s-1); }
+.nights-dow span { text-align: center; font-size: var(--t-micro); font-weight: 600; color: var(--muted); }
+.nights-grid .night { min-height: 44px; gap: 2px; border-radius: var(--r-sm); }
+.nights-grid .night.blank { background: transparent; }
+.nights-grid .night-day { font-size: var(--t-micro); font-weight: 600; line-height: 1; opacity: 0.85; }
+.nights-grid .night svg { opacity: 0.95; }
+.nights-legend { gap: var(--s-4); }
+.nights-result .pill { align-self: flex-start; }
+.nights-result .pill[hidden] { display: none; }
+.nights-match { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'photo text badge' 'dots dots dots'; align-items: center; gap: var(--s-3) var(--s-4); padding: var(--s-4); background: var(--cream); border: 1px solid var(--line); border-radius: var(--r-md); margin: 0; }
+.match-photo { grid-area: photo; width: 64px; height: 64px; border-radius: var(--r-sm); background: var(--sand); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; }
+.match-text { grid-area: text; gap: 2px; }
+.match-head { display: inline-flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.nights-match .fit-badge { grid-area: badge; }
+.match-dots { grid-area: dots; display: grid; grid-template-columns: repeat(28, minmax(0, 1fr)); gap: 3px; }
+.match-dots .night { min-height: 10px; height: 10px; border-radius: 5px; }
+.match-dots .night.free { background: var(--teal); }
+.match-dots .night.off { background: var(--unavail); }
+@media (max-width: 479px) {
+  .nights-match { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'photo text' 'badge badge' 'dots dots'; }
+  .nights-match .fit-badge { justify-self: start; }
+  .match-dots { grid-template-columns: repeat(14, minmax(0, 1fr)); }
+  .stat-num { font-size: 52px; }
+}
+@media (min-width: 900px) {
+  .nights-card { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); grid-template-areas: 'controls result' 'match match'; align-items: start; }
+  .nights-controls { grid-area: controls; }
+  .nights-result { grid-area: result; }
+  .nights-match { grid-area: match; }
+}
+.nights-controls .field { position: relative; }
+
+/* "Search homes" calls for attention (Maxi, 2 Dec 2026): an amber ring that breathes out and a
+   light that sweeps across the button. Stops on hover and focus; off for reduced motion. */
+.btn-cta { position: relative; overflow: hidden; isolation: isolate; }
+@media (prefers-reduced-motion: no-preference) {
+  .btn-cta { animation: cta-ring 2.4s ease-out infinite; }
+  .btn-cta::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 35%, rgb(230 138 75 / 55%) 50%, transparent 65%); transform: translateX(-100%); animation: cta-shine 2.4s ease-in-out infinite; pointer-events: none; }
+  .btn-cta:hover, .btn-cta:focus-visible, .btn-cta:hover::after, .btn-cta:focus-visible::after { animation: none; }
+}
+@keyframes cta-ring { 0% { box-shadow: 0 0 0 0 rgb(230 138 75 / 70%); } 70%, 100% { box-shadow: 0 0 0 12px rgb(230 138 75 / 0%); } }
+@keyframes cta-shine { 0%, 40% { transform: translateX(-100%); } 75%, 100% { transform: translateX(100%); } }
+
+/* Logging in and out (app/ui/session-change.js): the page cross-fades and a note rises from the
+   bottom. The header slides its new links in a touch later, so the eye lands on them. */
+.session-swap::view-transition-old(root) { animation: 220ms ease-in both swap-out; }
+.session-swap::view-transition-new(root) { animation: 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both swap-in; }
+@keyframes swap-out { to { opacity: 0; filter: blur(2px); } }
+@keyframes swap-in { from { opacity: 0; transform: translateY(6px); } }
+.session-toast { position: fixed; left: 50%; bottom: max(var(--s-5), env(safe-area-inset-bottom)); z-index: 950; display: inline-flex; align-items: center; gap: var(--s-2); margin: 0; padding: var(--s-3) var(--s-5); border-radius: 999px; background: var(--navy); color: var(--cream); font-weight: 600; box-shadow: 0 12px 32px rgb(21 34 56 / 28%); transform: translate(-50%, 16px); opacity: 0; pointer-events: none; transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); white-space: nowrap; }
+.session-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.session-toast-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--amber); }
+.session-toast[data-kind='in'] .session-toast-dot { background: var(--teal-soft); box-shadow: 0 0 0 3px var(--teal); }
+@media (prefers-reduced-motion: reduce) { .session-toast { transition: none; } }

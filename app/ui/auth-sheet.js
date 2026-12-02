@@ -10,6 +10,7 @@ import { loadConfig } from '../config.js';
 import { CaptchaBlocked, captchaToken } from '../captcha.js';
 import { TERMS_VERSION, getOwnProfile, getOwnRoster, profileComplete, saveOwnRoster } from '../session.js';
 import { clearVisitorRoster, readVisitorRoster } from '../visitor-roster.js';
+import { OAUTH_RETURN_KEY, sessionToast, swapState } from './session-change.js';
 import { rosterWithArticle } from '../../core/roster.js';
 import { formatDay } from '../../core/dates.js';
 import { attachSuburbList, resolveSuburb } from '../suburbs.js';
@@ -276,6 +277,8 @@ function trackSignupStarted(method) {
 async function withProvider(provider) {
   trackSignupStarted(provider);
   const db = await getClient();
+  // Remembers only that a sign-in is on its way, to greet the person when they come back.
+  try { sessionStorage.setItem(OAUTH_RETURN_KEY, '1'); } catch { /* private mode */ }
   // INT-001, INT-007: back to this same page, so the person keeps their place (AC-030-3).
   const { error } = await db.auth.signInWithOAuth({ provider, options: { redirectTo: location.href } });
   if (error) go(state.step, { error: provider === 'google' ? TEXTS.googleDown : TEXTS.facebookDown });
@@ -411,9 +414,11 @@ async function saveVisitorRoster() {
   finish(state.user);
 }
 
+// The sheet and the page change together in one cross-fade, then a note says it worked.
 function finish(user) {
-  dialog.close();
-  onDoneCallback(user);
+  const done = onDoneCallback;
+  swapState(() => { dialog.close(); return done(user); });
+  sessionToast('in');
 }
 
 // ---------------------------------------------------------------------------------------------

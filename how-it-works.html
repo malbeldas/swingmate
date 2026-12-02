@@ -37,7 +37,7 @@
         </div>
         <div id="walk-slot"></div>
         <div class="cta-row">
-          <a class="btn btn-primary" href="search.html">Search homes</a>
+          <a class="btn btn-primary btn-cta" href="search.html">Search homes</a>
           <a class="btn btn-secondary" href="list.html">List a place</a>
         </div>
       </div>
@@ -60,54 +60,47 @@
       </div>
     </section>
 
+    <!-- Try it (BR-ROS-003, BR-FIT-001): pick a roster and see the nights at a glance. The home
+         under it is an example, labelled, never a listing (BR-TRU-006). -->
     <section class="section" id="your-nights" aria-labelledby="your-nights-title">
       <div class="wrap">
-        <div class="card stack">
-          <h2 id="your-nights-title">See the nights you need</h2>
-          <p class="muted small">Pick your roster. We work out which nights you sleep in town, including the night you fly home.</p>
-          <form class="controls" id="roster-form">
-            <label class="field">Your roster
-              <select name="pattern" id="pattern"></select>
-            </label>
-            <label class="field">Your next swing starts
-              <input type="date" name="anchor" id="anchor" required>
-            </label>
-            <label class="check"><input type="checkbox" name="fliesHome" id="fliesHome" checked>Do you fly home on the last day of your swing?</label>
-            <label class="check"><input type="checkbox" name="fliesOut" id="fliesOut" checked>Do you fly out on the first day of your next swing?</label>
-          </form>
-          <p class="result" id="nights-summary" aria-live="polite"></p>
-          <p class="small" id="next-stay"></p>
-          <div class="strip" id="strip" role="list" aria-label="Your next four weeks"></div>
-          <div class="legend" aria-hidden="true">
-            <span><i class="swatch away"></i>Away on site</span>
-            <span><i class="swatch travel"></i>Flying home</span>
-            <span><i class="swatch home"></i>In town</span>
-          </div>
-        </div>
-
-        <div class="card stack example" aria-labelledby="example-title">
-          <div class="example-head">
-            <h2 id="example-title">How a home looks for your roster</h2>
-            <span class="tag">Example</span>
-          </div>
-          <p class="muted small">This isn't a real listing. It shows how each home tells you if it fits the roster you picked.</p>
-          <div class="example-card">
-            <div class="example-photo" aria-hidden="true">
-              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
-            </div>
-            <div class="stack example-body">
-              <div class="example-title-row">
-                <h3>Room in a shared house</h3>
-                <span class="fit-badge" id="example-fit"></span>
+        <div class="card nights-card">
+          <div class="nights-controls stack">
+            <p class="micro eyebrow">Try it</p>
+            <h2 id="your-nights-title">Your nights in town</h2>
+            <form class="stack" id="roster-form">
+              <div class="field"><span id="pattern-label">Your roster</span>
+                <div class="segmented roster-chips" id="roster-chips" role="group" aria-labelledby="pattern-label"></div>
+                <select name="pattern" id="pattern" class="visually-hidden" tabindex="-1" aria-hidden="true"></select>
               </div>
-              <p class="small muted">Baldivis, WA · $180 a week · bills included</p>
-              <p class="small" id="example-line"></p>
-              <div class="strip" id="example-strip" role="list" aria-label="This home over your next four weeks"></div>
-              <div class="legend" aria-hidden="true">
-                <span><i class="swatch free"></i>Free when you're in town</span>
-                <span><i class="swatch off"></i>You're on site</span>
-              </div>
+              <label class="field">Your next swing starts
+                <input type="date" name="anchor" id="anchor" required>
+              </label>
+              <label class="check switch"><input type="checkbox" name="fliesHome" id="fliesHome" checked>Do you fly home on the last day of your swing?</label>
+              <label class="check switch"><input type="checkbox" name="fliesOut" id="fliesOut" checked>Do you fly out on the first day of your next swing?</label>
+            </form>
+          </div>
+          <div class="nights-result stack">
+            <p class="nights-stat" id="nights-summary" aria-live="polite"></p>
+            <div class="nights-cal">
+              <div class="nights-dow" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+              <div class="strip nights-grid" id="strip" role="list" aria-label="Your next four weeks"></div>
             </div>
+            <div class="legend nights-legend" aria-hidden="true">
+              <span><i class="swatch away"></i>On site</span>
+              <span><i class="swatch travel"></i>Flying home</span>
+              <span><i class="swatch home"></i>In town</span>
+            </div>
+            <p class="pill" id="next-stay"></p>
+          </div>
+          <div class="nights-match example" aria-labelledby="example-title">
+            <span class="match-photo" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span>
+            <div class="match-text stack-tight">
+              <span class="match-head"><strong id="example-title">A room that fits</strong><span class="tag">Example</span></span>
+              <span class="small" id="example-line"></span>
+            </div>
+            <span class="fit-badge" id="example-fit"></span>
+            <div class="match-dots" id="example-strip" role="list" aria-label="This home over your next four weeks"></div>
           </div>
         </div>
       </div>

@@ -39,7 +39,6 @@ const dateFmt = {
     return `${p.weekday} ${p.day} ${p.month}`;
   },
 };
-const dowFmt = new Intl.DateTimeFormat('en-AU', { weekday: 'narrow', timeZone: 'UTC' });
 const asDate = (iso) => new Date(dayNumber(iso) * 86400000);
 
 function readRoster(form) {
@@ -53,71 +52,73 @@ function readRoster(form) {
   });
 }
 
+// A small picture per kind of night, so the calendar reads without the legend.
+const ICONS = {
+  away: ['M4 15a8 8 0 0 1 16 0', 'M3 15h18', 'M12 7v-2', 'M9 15v-5', 'M15 15v-5'], // hard hat
+  travel: ['M2 16l20-6-8 9-2-5-5-1z'], // plane
+  home: ['M4 11l8-6 8 6', 'M6 10v9h12v-9', 'M10 19v-5h4v5'], // house
+};
+
+function icon(kind) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: '16', height: '16', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) svg.setAttribute(k, v);
+  for (const d of ICONS[kind]) {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
+  }
+  return svg;
+}
+
 function render(form, today) {
   if (!form.anchor.value) return;
   const roster = readRoster(form);
   const cycle = cycleLength(roster);
   const perCycle = neededNights(roster, roster.anchor, cycle).length;
-  document.getElementById('nights-summary').textContent = `You need ${perCycle} nights every ${cycle} days`;
+  // One big number instead of a sentence.
+  document.getElementById('nights-summary').replaceChildren(
+    el('strong', { class: 'stat-num' }, String(perCycle)),
+    el('span', { class: 'stat-text' }, ` nights in town every ${cycle} days`));
+  document.querySelectorAll('#roster-chips button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pattern === form.pattern.value)));
 
   const [next] = neededBlocks(roster, today, cycle * 2);
   const nextStay = document.getElementById('next-stay');
-  nextStay.textContent = next
-    ? `Next stay in town: ${dateFmt.format(asDate(next[0]))} to ${dateFmt.format(asDate(addDays(next[1], 1)))}`
-    : '';
+  nextStay.textContent = next ? `Next in town: ${dateFmt.format(asDate(next[0]))} → ${dateFmt.format(asDate(addDays(next[1], 1)))}` : '';
+  nextStay.hidden = !next;
 
-  const strip = document.getElementById('strip');
-  const cells = [];
+  // Lined up under Monday to Sunday: blank days before today, then four weeks of nights.
+  const lead = mod(dayNumber(today) - 4, 7); // day 4 was a Monday
+  const cells = Array.from({ length: lead }, () => el('span', { class: 'night blank', 'aria-hidden': 'true' }));
   for (let i = 0; i < WEEKS * 7; i++) {
     const night = addDays(today, i);
     const kind = nightKind(roster, night);
-    const cell = document.createElement('div');
-    cell.className = `night ${kind}`;
-    cell.setAttribute('role', 'listitem');
-    cell.title = `${dateFmt.format(asDate(night))}: ${KIND_LABEL[kind]}`;
-    cell.setAttribute('aria-label', cell.title);
-    const dow = document.createElement('span');
-    dow.className = 'dow';
-    dow.textContent = dowFmt.format(asDate(night));
-    const day = document.createElement('span');
-    day.textContent = String(asDate(night).getUTCDate());
-    cell.append(dow, day);
-    cells.push(cell);
+    const label = `${dateFmt.format(asDate(night))}: ${KIND_LABEL[kind]}`;
+    cells.push(el('div', { class: `night ${kind}`, role: 'listitem', title: label, 'aria-label': label },
+      el('span', { class: 'night-day' }, String(asDate(night).getUTCDate())), icon(kind)));
   }
+  const strip = document.getElementById('strip');
   strip.replaceChildren(...cells);
   renderExample(roster, today);
   // Once the strips have been seen, a new roster fills them again cell by cell.
   if (strip.dataset.seen) { playCells(strip); playCells(document.getElementById('example-strip')); }
 }
 
-function nightCell(night, kind, label) {
-  const cell = document.createElement('div');
-  cell.className = `night ${kind}`;
-  cell.setAttribute('role', 'listitem');
-  cell.title = `${dateFmt.format(asDate(night))}: ${label}`;
-  cell.setAttribute('aria-label', cell.title);
-  const dow = document.createElement('span');
-  dow.className = 'dow';
-  dow.textContent = dowFmt.format(asDate(night));
-  const day = document.createElement('span');
-  day.textContent = String(asDate(night).getUTCDate());
-  cell.append(dow, day);
-  return cell;
-}
-
-// BR-FIT-001, BR-FIT-002 and BR-FIT-005 with the same core/fit.js the search will use.
+// BR-FIT-001, BR-FIT-002 and BR-FIT-005 with the same core/fit.js the search uses: one dot per
+// night, filled when the example room is yours.
 function renderExample(roster, today) {
   const needed = neededNights(roster, today, HORIZON_NIGHTS);
   const fit = computeFit(needed, EXAMPLE_AVAILABILITY, today);
   document.getElementById('example-fit').textContent = fitLabel(fit.fitClass, false) ?? '';
   document.getElementById('example-line').textContent = cardLine(fit, { byDates: false });
   const neededSet = new Set(needed);
-  const cells = [];
+  const dots = [];
   for (let i = 0; i < WEEKS * 7; i++) {
     const night = addDays(today, i);
-    cells.push(neededSet.has(night) ? nightCell(night, 'free', "free, you're in town") : nightCell(night, 'off', "you're on site"));
+    const free = neededSet.has(night);
+    const label = `${dateFmt.format(asDate(night))}: ${free ? "free, you're in town" : "you're on site"}`;
+    dots.push(el('span', { class: `night ${free ? 'free' : 'off'}`, role: 'listitem', title: label, 'aria-label': label }));
   }
-  document.getElementById('example-strip').replaceChildren(...cells);
+  document.getElementById('example-strip').replaceChildren(...dots);
 }
 
 function initCalculator(today) {
@@ -125,6 +126,11 @@ function initCalculator(today) {
   for (const [i, p] of ROSTER_PATTERNS.entries()) {
     form.pattern.add(new Option(`${p.label} (${p.daysOn} on, ${p.daysOff} off)`, String(i)));
   }
+  // The roster as one tap: each chip sets the select, which stays the form's value.
+  document.getElementById('roster-chips').replaceChildren(...ROSTER_PATTERNS.map((p, i) => el('button', {
+    type: 'button', 'data-pattern': String(i), 'aria-pressed': String(i === 0),
+    onclick: () => { form.pattern.value = String(i); form.dispatchEvent(new Event('input', { bubbles: true })); },
+  }, p.label)));
   form.anchor.value = nextMonday(today);
   form.anchor.min = addDays(today, -365);
   form.addEventListener('input', () => render(form, today));

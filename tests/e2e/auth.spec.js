@@ -71,6 +71,9 @@ test('AC-030-3 after signing up with email the person is back on the same page, 
   await expect(sheet(page)).toBeHidden();
   expect(page.url()).toBe(startUrl);
   await expect(page.locator('#account')).toContainText('Hi, Ana');
+  // Logging in and out is marked with a short note (Maxi, 2 Dec 2026).
+  await expect(page.locator('#session-toast')).toHaveText('You’re logged in');
+  await expect(page.locator('#session-toast')).toHaveRole('status');
   // DEC-018: with a session, the header leads to the product from any page, without scrolling sideways.
   // Phones open it from Menu; wide screens show the links in the header.
   const menu = page.locator('#account .account-toggle');
@@ -84,12 +87,14 @@ test('AC-030-3 after signing up with email the person is back on the same page, 
   const hello = page.locator('#account .account-hello');
   if (await hello.isVisible()) await hello.click();
   await page.getByRole('button', { name: 'Log out', exact: true }).click();
+  await expect(page.locator('#session-toast')).toHaveText('You’re logged out');
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await sheet(page).getByLabel('Email').fill(email);
   await sheet(page).getByLabel('Password').fill(PASSWORD);
   await sheet(page).getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(sheet(page)).toBeHidden();
   await expect(page.locator('#account')).toContainText('Hi, Ana');
+  await expect(page.locator('#session-toast')).toHaveText('You’re logged in');
   expect(page.url()).toBe(startUrl);
   expect(errors).toEqual([]);
 });
