@@ -1002,3 +1002,26 @@ html.tour-open body { overflow: hidden; }
   .nights-match { grid-area: match; }
 }
 .nights-controls .field { position: relative; }
+
+/* "Search homes" calls for attention (Maxi, 2 Dec 2026): an amber ring that breathes out and a
+   light that sweeps across the button. Stops on hover and focus; off for reduced motion. */
+.btn-cta { position: relative; overflow: hidden; isolation: isolate; }
+@media (prefers-reduced-motion: no-preference) {
+  .btn-cta { animation: cta-ring 2.4s ease-out infinite; }
+  .btn-cta::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 35%, rgb(230 138 75 / 55%) 50%, transparent 65%); transform: translateX(-100%); animation: cta-shine 2.4s ease-in-out infinite; pointer-events: none; }
+  .btn-cta:hover, .btn-cta:focus-visible, .btn-cta:hover::after, .btn-cta:focus-visible::after { animation: none; }
+}
+@keyframes cta-ring { 0% { box-shadow: 0 0 0 0 rgb(230 138 75 / 70%); } 70%, 100% { box-shadow: 0 0 0 12px rgb(230 138 75 / 0%); } }
+@keyframes cta-shine { 0%, 40% { transform: translateX(-100%); } 75%, 100% { transform: translateX(100%); } }
+
+/* Logging in and out (app/ui/session-change.js): the page cross-fades and a note rises from the
+   bottom. The header slides its new links in a touch later, so the eye lands on them. */
+.session-swap::view-transition-old(root) { animation: 220ms ease-in both swap-out; }
+.session-swap::view-transition-new(root) { animation: 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both swap-in; }
+@keyframes swap-out { to { opacity: 0; filter: blur(2px); } }
+@keyframes swap-in { from { opacity: 0; transform: translateY(6px); } }
+.session-toast { position: fixed; left: 50%; bottom: max(var(--s-5), env(safe-area-inset-bottom)); z-index: 950; display: inline-flex; align-items: center; gap: var(--s-2); margin: 0; padding: var(--s-3) var(--s-5); border-radius: 999px; background: var(--navy); color: var(--cream); font-weight: 600; box-shadow: 0 12px 32px rgb(21 34 56 / 28%); transform: translate(-50%, 16px); opacity: 0; pointer-events: none; transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); white-space: nowrap; }
+.session-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.session-toast-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--amber); }
+.session-toast[data-kind='in'] .session-toast-dot { background: var(--teal-soft); box-shadow: 0 0 0 3px var(--teal); }
+@media (prefers-reduced-motion: reduce) { .session-toast { transition: none; } }

@@ -120,3 +120,11 @@ test('UC-001 step 3 with a session the home saves the roster to the account and 
   await expect(other.locator('#account-main #roster-summary')).toContainText('8:6 · next swing');
   expect(errors).toEqual([]);
 });
+
+test('"Search homes" calls for attention, and stops for people who ask for reduced motion', async ({ page }) => {
+  await page.goto('/');
+  const cta = page.locator('#home-search').getByRole('button', { name: 'Search homes' });
+  await expect(cta).toHaveCSS('animation-name', 'cta-ring');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(cta).toHaveCSS('animation-name', 'none');
+});

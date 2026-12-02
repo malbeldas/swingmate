@@ -277,3 +277,16 @@ test('AC-003-1 searching never brings the exact address, the host email or phone
   }
   expect(await page.content()).not.toContain('Private St');
 });
+
+test('"Search homes" calls for attention while the bar has changes not searched yet', async ({ page }) => {
+  await page.goto(`/search.html?place=${BALDIVIS}`);
+  await expect(cards(page).first()).toBeVisible();
+  const submit = page.locator('#search-submit');
+  await expect(submit).not.toHaveClass(/btn-cta/);
+  await page.locator('#search-form [name=checkIn]').fill(perthDay(7));
+  await expect(submit).toHaveClass(/btn-cta/);
+  await expect(submit).toHaveCSS('animation-name', 'cta-ring');
+  await page.locator('#search-form [name=checkOut]').fill(perthDay(21));
+  await submit.click();
+  await expect(submit).not.toHaveClass(/btn-cta/);
+});

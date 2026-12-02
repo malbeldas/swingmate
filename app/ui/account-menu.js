@@ -5,6 +5,7 @@
 import { getClient } from '../db.js';
 import { getOwnProfile, getSessionUser, onAuthChange, profileComplete, signOut } from '../session.js';
 import { openAuthSheet } from './auth-sheet.js';
+import { OAUTH_RETURN_KEY, sessionToast, swapState } from './session-change.js';
 import { TEXTS, readRecoveryLink } from '../../core/account.js';
 import { isAdmin } from '../../core/moderation.js';
 
@@ -66,7 +67,10 @@ async function render(container, user, { askProfile = true } = {}) {
   const sub = [
     link('account-link account-name', '../../account.html', 'My account'),
     isAdmin(user) && link('account-link account-admin', '../../admin.html', 'Reports'),
-    button('Log out', 'account-link account-logout', async () => { await signOut(); render(container, null); }),
+    button('Log out', 'account-link account-logout', async () => {
+      await swapState(async () => { await signOut(); await render(container, null); });
+      sessionToast('out');
+    }),
   ].filter(Boolean);
   // Wide screens: the three main links in a row and the rest under the name. Phones: one Menu
   // button with everything, so the header stays one line and never scrolls sideways.
@@ -115,6 +119,10 @@ export async function initAccountMenu(container) {
   const { data: user } = await getSessionUser();
   // While the new-password sheet is open, the profile step waits: the sheet asks for it after saving.
   await render(container, user, { askProfile: !recovering });
+  // Back from Google or Facebook: the same note as an email log in.
+  let returning = false;
+  try { returning = sessionStorage.getItem(OAUTH_RETURN_KEY) === '1'; sessionStorage.removeItem(OAUTH_RETURN_KEY); } catch { /* private mode */ }
+  if (returning && user) sessionToast('in');
   onAuthChange((event) => {
     if (event === 'SIGNED_OUT') render(container, null);
   });
