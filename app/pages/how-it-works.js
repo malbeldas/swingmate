@@ -6,7 +6,7 @@
 import { addDays, dayNumber, mod } from '../../core/dates.js';
 import { ROSTER_PATTERNS, cycleLength, makeRoster, nightKind, neededBlocks, neededNights } from '../../core/roster.js';
 import { HORIZON_NIGHTS, cardLine, computeFit, fitLabel } from '../../core/fit.js';
-import { oppositeSwingDemo } from '../../core/onboarding.js';
+import { swingRows } from '../ui/swing-demo.js';
 import { writeVisitorRoster } from '../visitor-roster.js';
 import { initAccountMenu } from '../ui/account-menu.js';
 import { el } from '../ui/dom.js';
@@ -141,20 +141,8 @@ function initCalculator(today) {
   render(form, today);
 }
 
-// Two opposite swings and the room between them, from today (UC-001, DEC-016).
-const SWING_ROWS = [
-  ['host', 'The host', '7 on site, 7 at home', (d) => d.host],
-  ['you', 'You', 'The opposite swing', (d) => d.you],
-  ['room', 'The room', 'Yours while the host is on site', (d) => d.room],
-];
-const SWING_TEXT = { away: 'on site', home: 'home in town', yours: 'your night in the room', host: 'the host’s night' };
-
 function renderSwingDemo(today) {
-  const demo = oppositeSwingDemo(today, 28);
-  document.getElementById('swing-rows').replaceChildren(...SWING_ROWS.map(([key, name, line, kind]) => el('div', { class: `swing-row ${key}` },
-    el('div', { class: 'swing-who' }, el('strong', {}, name), el('span', { class: 'small text-2' }, line)),
-    el('div', { class: 'swing-cells', role: 'list', 'aria-label': `${name}: next four weeks` },
-      demo.map((d) => el('span', { class: `swing-cell ${kind(d)}`, role: 'listitem', 'aria-label': `${d.day}: ${SWING_TEXT[kind(d)]}` }, String(d.day)))))));
+  document.getElementById('swing-rows').replaceChildren(...swingRows(today));
 }
 
 // The two ways in, each a walkthrough with a picture of every step.

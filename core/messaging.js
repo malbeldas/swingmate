@@ -1,6 +1,6 @@
 import { daysBetween, formatRange } from './dates.js';
 import { nightsFromDates, validateStay } from './fit.js';
-import { rosterLabel } from './roster.js';
+import { rosterLabel, rosterWithArticle } from './roster.js';
 
 // Who can start a conversation and what a message may contain (UC-004, BR-MSG, BR-TRU-004).
 // JS twin of the checks in the SQL function start_conversation (schema.md §10): same order, same
@@ -194,4 +194,12 @@ export function parseDraft(raw, listingId) {
 // text in the box and asks to try again (UC-004 E4, UC-033 E1).
 export function sendErrorText(error) {
   return /\bhourlyLimit\b/.test(String(error?.message ?? '')) ? TEXTS.hourlyLimit : TEXTS.failed;
+}
+
+// V3 → V4: the message box suggests a first line (as a placeholder, never as text the person did
+// not write): the host's name, the roster when there is one and the dates when they are set.
+export function messagePlaceholder({ host, roster = null, checkIn = null, checkOut = null }) {
+  const dates = checkIn && checkOut && checkOut > checkIn ? formatRange(checkIn, checkOut) : null;
+  const parts = [roster && `I work ${rosterWithArticle(roster)}`, dates && `I’m in town ${dates}`].filter(Boolean);
+  return `Hi ${host}, ${parts.length ? `${parts.join(' and ')}. Is` : 'is'} the room free for my nights?`;
 }

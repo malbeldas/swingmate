@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeRoster } from '../../core/roster.js';
 import {
-  accountAgeDays, BOX_TEXTS, canReply, canStartConversation, checkMessage, conflictText, dailyLimitReached, datesLine,
+  accountAgeDays, BOX_TEXTS, canReply, canStartConversation, checkMessage, messagePlaceholder, conflictText, dailyLimitReached, datesLine,
   draftIssues, inquirySummary, MESSAGE_MAX, missingProfile, parseDraft, refusalText, showProfileNudge, TEXTS,
   unavailableNights, unavailableText,
 } from '../../core/messaging.js';
@@ -168,4 +168,11 @@ test('AC-004-2 the saved draft comes back only for its own listing', () => {
   assert.equal(parseDraft(null, 'L1'), null);
   assert.deepEqual(parseDraft(JSON.stringify({ listingId: 'L1', text: 5, checkIn: 'soon', email: 'a@b.c' }), 'L1'),
     { listingId: 'L1', text: '', checkIn: '', checkOut: '', pending: false });
+});
+
+test('V3 → V4 the message box suggests a first line with the roster and the dates', () => {
+  assert.equal(messagePlaceholder({ host: 'Jake', roster: { daysOn: 8, daysOff: 6 }, checkIn: '2026-12-12', checkOut: '2026-12-17' }),
+    'Hi Jake, I work an 8:6 roster and I’m in town 12 – 17 Dec. Is the room free for my nights?');
+  assert.equal(messagePlaceholder({ host: 'Dan', checkIn: '2026-12-12', checkOut: '2026-12-17' }), 'Hi Dan, I’m in town 12 – 17 Dec. Is the room free for my nights?');
+  assert.equal(messagePlaceholder({ host: 'Mel' }), 'Hi Mel, is the room free for my nights?');
 });

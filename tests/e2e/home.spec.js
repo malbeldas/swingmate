@@ -75,9 +75,15 @@ test('UC-001 how it works explains sharing with two opposite swings and the room
   await page.screenshot({ path: testInfo.outputPath(`how-it-works-${testInfo.project.name}.png`), fullPage: true });
 });
 
-test('the home is a landing: search first, then homes, trust and questions; the explainers live in How it works', async ({ page }) => {
+test('the home is a landing: search first, the opposite swing in one picture, homes, trust and questions; the full explainers live in How it works', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#roster-form, #swing-demo, .example')).toHaveCount(0);
+  // V3 → V4: the opposite swing in one small picture, labelled Example, and the statement.
+  await expect(page.locator('#home-swing .swing-row')).toHaveCount(3);
+  await expect(page.locator('#home-swing .swing-row.room .swing-cell')).toHaveCount(14);
+  await expect(page.locator('#home-swing .tag')).toHaveText('Example');
+  await expect(page.locator('#statement')).toContainText('No bookings.');
+  await expect(page.locator('#hosts h2')).toHaveText('Your room sits empty every swing.');
   await expect(page.locator('#safety h2')).toHaveText('Built for trust');
   await expect(page.locator('#safety .trust-item')).toHaveCount(4);
   await expect(page.locator('#cta-try')).toHaveAttribute('href', 'how-it-works.html#your-nights');

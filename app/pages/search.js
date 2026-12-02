@@ -359,7 +359,7 @@ function renderResults() {
   results.replaceChildren(...[
     el('div', { class: 'results-head' },
       el('div', {},
-        el('h1', { id: 'results-heading' }, state.featured ? `Homes around ${state.place.label}` : resultsHeading(view.shown.length, state.place.label)),
+        el('h1', { id: 'results-heading' }, state.featured ? `Homes around ${state.place.label}` : resultsHeading(view.shown.length, state.place.label, view.hasFit ? (state.need?.byDates ? 'dates' : 'roster') : null)),
         el('span', { class: 'small text-2' }, state.featured ? 'Type where you need a room above, and add your dates or roster to see who fits.' : view.hasFit ? TEXTS.sortNote : TEXTS.sortNoteNoFit)),
       legend(view.hasFit)),
     el('div', { class: 'stack' }, view.shown.map(card)),
