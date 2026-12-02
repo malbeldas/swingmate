@@ -5,7 +5,7 @@ import { el } from './dom.js';
 
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 export const OAUTH_RETURN_KEY = 'swingmate.oauthReturn';
-const MAX_WAIT = 1500; // never hold the page longer than this for the new state to draw
+const MAX_WAIT = 800; // never hold the page longer than this for the new state to draw
 
 export const SESSION_TEXTS = {
   in: 'You’re logged in',
