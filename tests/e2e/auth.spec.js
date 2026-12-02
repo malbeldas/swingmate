@@ -72,11 +72,17 @@ test('AC-030-3 after signing up with email the person is back on the same page, 
   expect(page.url()).toBe(startUrl);
   await expect(page.locator('#account')).toContainText('Hi, Ana');
   // DEC-018: with a session, the header leads to the product from any page, without scrolling sideways.
+  // Phones open it from Menu; wide screens show the links in the header.
+  const menu = page.locator('#account .account-toggle');
+  if (await menu.isVisible()) await menu.click();
   await expect(page.locator('#account').getByRole('link', { name: 'Search homes' })).toHaveAttribute('href', /\/search\.html$/);
   await expect(page.locator('#account').getByRole('link', { name: 'List your place' })).toHaveAttribute('href', /\/list\.html$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 
   // UC-030 A1: log out and back in with the same email and password.
+  // Log out lives under the name on wide screens (the phone menu is already open).
+  const hello = page.locator('#account .account-hello');
+  if (await hello.isVisible()) await hello.click();
   await page.getByRole('button', { name: 'Log out', exact: true }).click();
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await sheet(page).getByLabel('Email').fill(email);

@@ -10,7 +10,8 @@
     "test": "node --test \"tests/unit/**/*.test.js\"",
     "test:e2e": "playwright test",
     "serve": "node tests/e2e/server.js 4173",
-    "local:config": "node scripts/local-config.mjs"
+    "local:config": "node scripts/local-config.mjs",
+    "design:audit": "node scripts/design-audit/run.cjs"
   },
   "devDependencies": {
     "@playwright/test": "1.56.1"

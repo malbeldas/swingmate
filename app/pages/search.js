@@ -3,7 +3,7 @@
 // the filters and the order run here with core/ (DEC-104).
 import { getClient } from '../db.js';
 import { initEvents, trackEvent } from '../events.js';
-import { el } from '../ui/dom.js';
+import { el, skeletonResults } from '../ui/dom.js';
 import { initAccountMenu } from '../ui/account-menu.js';
 import { openRosterPicker } from '../ui/roster-picker.js';
 import { loadSaved, saveButton } from '../ui/save-button.js';
@@ -138,10 +138,18 @@ async function submit(e) {
 // Results
 // ---------------------------------------------------------------------------------------------
 
+// Before the first search: say what to do instead of leaving an empty page under the form.
+function startState() {
+  return el('div', { class: 'card stack empty-state start-state', id: 'search-start' },
+    el('h2', {}, 'Where do you need a room?'),
+    el('p', { class: 'text-2' }, 'Type a suburb or city above. Add your dates or your roster to see only the homes that are free when you’re in town.'),
+    el('a', { class: 'btn-text', href: 'find.html' }, 'Work a roster? Find your match step by step'));
+}
+
 async function load() {
   const db = await getClient();
   state.start = searchStart(state, today());
-  results.replaceChildren(el('p', { class: 'muted' }, 'Loading homes…'));
+  results.replaceChildren(skeletonResults());
   const { data, error } = await db.rpc('search_listings', {
     p_lat: state.place.lat, p_lng: state.place.lng, p_radius_km: state.radiusKm, p_start: state.start,
   });
@@ -358,10 +366,11 @@ async function init() {
   filtersBox.open = matchMedia('(min-width: 1024px)').matches;
 
   const params = readSearchParams(new URLSearchParams(location.search));
+  if (params.placeId) results.replaceChildren(skeletonResults());
   state.place = await getPlace(params.placeId);
   state.radiusKm = params.radiusKm;
   fillRadius();
-  if (!state.place) return;
+  if (!state.place) return results.replaceChildren(startState());
   form.place.value = state.place.label;
   known.set(state.place.label, state.place.id);
   if (params.checkIn && params.checkOut) {

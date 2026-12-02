@@ -2,7 +2,7 @@
 // The query never goes in the address (engineering-constitution.md §10): only record ids do.
 // No message content ever reaches these views (AC-041-1).
 import { getClient } from '../db.js';
-import { el } from '../ui/dom.js';
+import { el, loadingState } from '../ui/dom.js';
 import {
   ACTION_LABELS, ADMIN_TEXTS, REPORT_REASONS, SEARCH_TEXTS, ageText, listingLine, logEntries, moderateResultText,
   personLine, recordActionIssue, recordActions, searchIssue, statusLabel,
@@ -218,7 +218,7 @@ export function createFinder(rerender) {
     const back = el('a', { class: 'btn-text back-link', href: '#find' }, `‹ ${SEARCH_TEXTS.back}`);
     if (!s.record) {
       return el('section', { class: 'card stack', id: 'record' }, back,
-        s.loadError ? el('p', { id: 'record-title', tabindex: '-1' }, s.loadError) : el('p', { class: 'muted' }, 'Loading…'));
+        s.loadError ? el('p', { id: 'record-title', tabindex: '-1' }, s.loadError) : loadingState('Loading…'));
     }
     const r = s.record;
     const person = s.type === 'user';

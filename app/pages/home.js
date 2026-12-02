@@ -240,11 +240,27 @@ function homeCard(db, item, search) {
 
 // The hero shows the newest real home with a photo and links to it (BR-TRU-006: real inventory
 // only, never a stock photo). Without one the copy takes the full width.
+// While the homes load, the frame is already there (a sand placeholder), so the hero never jumps
+// from one column to two when the photo arrives.
+function heroPhotoPlaceholder() {
+  const link = document.getElementById('hero-photo');
+  link.hidden = false;
+  link.classList.add('is-loading');
+  link.closest('.hero-grid').classList.add('with-photo');
+}
+
+function noHeroPhoto() {
+  const link = document.getElementById('hero-photo');
+  link.hidden = true;
+  link.closest('.hero-grid').classList.remove('with-photo');
+}
+
 function heroPhoto(db, item, search) {
-  if (!item) return;
+  if (!item) return noHeroPhoto();
   const link = document.getElementById('hero-photo');
   const img = document.getElementById('hero-photo-img');
-  img.addEventListener('error', () => { link.hidden = true; link.closest('.hero-grid').classList.remove('with-photo'); });
+  img.addEventListener('error', noHeroPhoto);
+  img.addEventListener('load', () => link.classList.remove('is-loading'), { once: true });
   img.src = db.storage.from('listing-photos').getPublicUrl(item.cover_path).data.publicUrl;
   img.alt = item.title;
   link.href = `listing.html?id=${encodeURIComponent(item.id)}&${search}`;
@@ -273,10 +289,10 @@ function renderSwingDemo(today) {
 // Newest first, like a search without dates or roster (BR-FIT-006). Hidden when there are none.
 async function loadHomes(db) {
   const place = await getPlace(FEATURED_PLACE_ID);
-  if (!place) return;
+  if (!place) return noHeroPhoto();
   const radiusKm = chosenRadius(50, place);
   const { data, error } = await db.rpc('search_listings', { p_lat: place.lat, p_lng: place.lng, p_radius_km: radiusKm });
-  if (error || !data?.length) return;
+  if (error || !data?.length) return noHeroPhoto();
   const search = searchParamsFor({ placeId: place.id, radiusKm });
   const newest = [...data].sort((a, b) => String(b.published_at).localeCompare(String(a.published_at))).slice(0, FEATURED_COUNT);
   document.getElementById('homes-all').href = `search.html?${search}`;
@@ -289,6 +305,7 @@ async function initProduct() {
   const db = await getClient();
   if (!db) return;
   initSearch(todayInPerth());
+  heroPhotoPlaceholder();
   await loadHomes(db);
 }
 
