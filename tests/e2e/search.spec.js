@@ -207,7 +207,7 @@ test('AC-002-5 the first-visit tour points at each real part of the page, and Sk
   await expect(cards(page).first()).toBeVisible();
   await expect(tour).toHaveCount(0);
   const stored = await page.evaluate(() => ({ ...localStorage }));
-  expect(stored).toEqual({ 'swingmate.firstVisitDone': '1' });
+  expect(stored).toEqual({ 'swingmate.firstVisitDone': '1', 'swingmate.homeTourDone': '1' }); // homeTourDone comes from playwright.config
 });
 
 test('AC-002-5 finishing the tour on "Message the host" also ends it for good', async ({ page }) => {

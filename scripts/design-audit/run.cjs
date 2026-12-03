@@ -86,7 +86,7 @@ async function fake(route) {
   ].filter(([n]) => !process.env.ONLY || process.env.ONLY.split(',').includes(n));
   for (const [w, h, tag] of (process.env.SIZES ? JSON.parse(process.env.SIZES) : [[375, 740, 'm'], [1280, 800, 'd']])) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, timezoneId: 'Australia/Perth', locale: 'en-AU' });
-    await ctx.addInitScript(([sess, logged, first]) => { try { if (!first) { localStorage.setItem('swingmate.firstVisitDone', '1'); localStorage.setItem('swingmate.hostTourDone', '1'); } if (logged) localStorage.setItem('sb-localhost-auth-token', sess); } catch {} }, [JSON.stringify(SESSION), !!process.env.LOGGED, !!process.env.FIRST]);
+    await ctx.addInitScript(([sess, logged, first]) => { try { if (!first) { localStorage.setItem('swingmate.firstVisitDone', '1'); localStorage.setItem('swingmate.hostTourDone', '1'); localStorage.setItem('swingmate.homeTourDone', '1'); } if (logged) localStorage.setItem('sb-localhost-auth-token', sess); } catch {} }, [JSON.stringify(SESSION), !!process.env.LOGGED, !!process.env.FIRST]);
     await ctx.route(`${API}/**`, fake);
     await ctx.route('https://tile.openstreetmap.org/**', (r) => r.fulfill({ status: 404, body: '' }));
     for (const [name, url] of pages) {

@@ -7,6 +7,7 @@ import { initAnalytics, track } from '../analytics.js';
 import { initAccountMenu } from '../ui/account-menu.js';
 import { getClient } from '../db.js';
 import { el } from '../ui/dom.js';
+import { startTour } from '../ui/tour.js';
 import { playCells, reveal } from '../ui/motion.js';
 import { swingRows } from '../ui/swing-demo.js';
 import { attachSuburbList, getPlace, resolveSuburb } from '../suburbs.js';
@@ -15,6 +16,7 @@ import {
 } from '../../core/search.js';
 
 const FIRST_VISIT_KEY = 'swingmate.firstVisitDone'; // AC-002-5: same flag as the results page
+const HOME_TOUR_KEY = 'swingmate.homeTourDone'; // a flag, no personal data
 
 // BR-AVL-005: the pilot runs in WA, so "today" is Perth's date.
 function todayInPerth() {
@@ -160,12 +162,30 @@ async function loadHomes(db) {
   document.getElementById('homes').hidden = false;
 }
 
+// The first time someone opens the home, a two-step tour over the two ways in (Maxi, 3 Dec 2026;
+// DEC-016 like the results page and the wizard): one for people who need a room, one for hosts.
+// Skipping or finishing it ends it for good in this browser. It waits for the homes, so the hero
+// has its final layout and the ring stays on the button.
+function homeTour() {
+  try { if (localStorage.getItem(HOME_TOUR_KEY) === '1') return; } catch { return; }
+  startTour({
+    id: 'home-tour',
+    label: 'Two ways to use SwingMate',
+    finishLabel: 'Got it',
+    onDone: () => { try { localStorage.setItem(HOME_TOUR_KEY, '1'); } catch { /* storage off */ } },
+    steps: [
+      { target: '#home-search .btn-cta', title: 'Need a room?', text: 'Search a suburb, add your dates or your roster, and see homes that are free on the nights you’re in town.' },
+      { target: '#host-door', title: 'Have a room?', text: 'Earn from the nights you’re away on site. See what they’re worth, then list your place in five short steps.' },
+    ],
+  });
+}
+
 async function initProduct() {
   const db = await getClient();
   if (!db) return;
   initSearch(todayInPerth());
   heroPhotoPlaceholder();
-  await loadHomes(db);
+  try { await loadHomes(db); } finally { homeTour(); }
 }
 
 // Sections fade up into view as they arrive.

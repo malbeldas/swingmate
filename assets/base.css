@@ -1004,13 +1004,15 @@ html.tour-open body { overflow: hidden; }
 }
 .nights-controls .field { position: relative; }
 
-/* "Search homes" calls for attention (Maxi, 2 Dec 2026): an amber ring that breathes out and a
+/* "Search homes" and the host pill call for attention (Maxi, 2 and 3 Dec 2026): an amber ring that breathes out and a
    light that sweeps across the button. Stops on hover and focus; off for reduced motion. */
 .btn-cta { position: relative; overflow: hidden; isolation: isolate; }
 @media (prefers-reduced-motion: no-preference) {
   .btn-cta { animation: cta-ring 2.4s ease-out infinite; }
   .btn-cta::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 35%, rgb(230 138 75 / 55%) 50%, transparent 65%); transform: translateX(-100%); animation: cta-shine 2.4s ease-in-out infinite; pointer-events: none; }
   .btn-cta:hover, .btn-cta:focus-visible, .btn-cta:hover::after, .btn-cta:focus-visible::after { animation: none; }
+  /* The host pill calls the same way (Maxi, 3 Dec 2026), half a beat after "Search homes" so the two take turns. */
+  .host-door.btn-cta, .host-door.btn-cta::after { animation-delay: 1.2s; }
 }
 @keyframes cta-ring { 0% { box-shadow: 0 0 0 0 rgb(230 138 75 / 70%); } 70%, 100% { box-shadow: 0 0 0 12px rgb(230 138 75 / 0%); } }
 @keyframes cta-shine { 0%, 40% { transform: translateX(-100%); } 75%, 100% { transform: translateX(100%); } }

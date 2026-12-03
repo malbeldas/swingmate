@@ -128,3 +128,33 @@ test('"Search homes" calls for attention, and stops for people who ask for reduc
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(cta).toHaveCSS('animation-name', 'none');
 });
+
+test.describe('home tour', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('DEC-016 the first visit to the home points at the way in for people who need a room and for hosts, once', async ({ page }) => {
+    await page.goto('/');
+    const tour = page.locator('#home-tour');
+    await expect(tour.locator('.tour-title')).toHaveText('Need a room?');
+    await expect(tour.locator('.tour-count')).toHaveText('1 of 2');
+    // Nothing behind the window takes a click while it is open.
+    const door = await page.locator('#host-door').boundingBox();
+    await page.mouse.click(door.x + 10, door.y + 10);
+    await expect(page).not.toHaveURL(/host\.html/);
+    await tour.getByRole('button', { name: 'Next' }).click();
+    await expect(tour.locator('.tour-title')).toHaveText('Have a room?');
+    // The ring slides over in 0.25 s and then sits on the pill.
+    await expect.poll(async () => {
+      const [ring, target] = [await page.locator('.tour-ring').boundingBox(), await page.locator('#host-door').boundingBox()];
+      return Math.abs(ring.x + 6 - target.x) + Math.abs(ring.y + 6 - target.y);
+    }).toBeLessThan(3);
+    await tour.getByRole('button', { name: 'Got it' }).click();
+    await expect(tour).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator('#home-search')).toBeVisible();
+    await expect(page.locator('#home-cards .home-card').first()).toBeVisible();
+    await expect(tour).toHaveCount(0);
+    const stored = await page.evaluate(() => localStorage.getItem('swingmate.homeTourDone'));
+    expect(stored).toBe('1');
+  });
+});

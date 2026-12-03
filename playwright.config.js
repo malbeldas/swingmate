@@ -16,6 +16,8 @@ export default defineConfig({
     locale: 'en-AU',
     timezoneId: 'Australia/Perth',
     trace: 'retain-on-failure',
+    // The home's first-visit tour covers the page; its own test opens it in a clean context.
+    storageState: { cookies: [], origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: 'swingmate.homeTourDone', value: '1' }] }] },
   },
   // Billing (UC-042) is one switch for the whole base, so its tests run alone after everything else
   // and turn it off again; the rest never see it on.
