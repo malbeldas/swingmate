@@ -77,6 +77,6 @@ test('AC-002-6 roster, next swing and place end on the results with the roster k
   await expect(page.locator('#roster-summary')).toContainText('8:6 · next swing');
   await expect(page.locator('#first-visit')).toBeHidden(); // AC-002-5
   const stored = await page.evaluate(() => ({ local: { ...localStorage }, session: Object.keys(sessionStorage) }));
-  expect(stored.local).toEqual({ 'swingmate.firstVisitDone': '1' });
+  expect(stored.local).toEqual({ 'swingmate.firstVisitDone': '1', 'swingmate.homeTourDone': '1' }); // homeTourDone comes from playwright.config
   expect(stored.session.length).toBeGreaterThan(0);
 });

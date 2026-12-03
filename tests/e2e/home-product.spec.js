@@ -143,9 +143,11 @@ test.describe('home tour', () => {
     await expect(page).not.toHaveURL(/host\.html/);
     await tour.getByRole('button', { name: 'Next' }).click();
     await expect(tour.locator('.tour-title')).toHaveText('Have a room?');
-    const ring = await page.locator('.tour-ring').boundingBox();
-    const target = await page.locator('#host-door').boundingBox();
-    expect(Math.abs(ring.x + 6 - target.x)).toBeLessThan(2);
+    // The ring slides over in 0.25 s and then sits on the pill.
+    await expect.poll(async () => {
+      const [ring, target] = [await page.locator('.tour-ring').boundingBox(), await page.locator('#host-door').boundingBox()];
+      return Math.abs(ring.x + 6 - target.x) + Math.abs(ring.y + 6 - target.y);
+    }).toBeLessThan(3);
     await tour.getByRole('button', { name: 'Got it' }).click();
     await expect(tour).toHaveCount(0);
     await page.reload();
