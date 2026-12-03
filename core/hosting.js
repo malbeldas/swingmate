@@ -28,16 +28,14 @@ export function parseHostPrice(value) {
   return n >= HOST_PRICE_MIN && n <= HOST_PRICE_MAX ? n : null;
 }
 
-const money = (n) => `$${n.toLocaleString('en-AU')}`;
+export const formatMoney = (n) => `$${n.toLocaleString('en-AU')}`;
 
-// The lines under the number. Without a price, only the nights; with one, the year at that rent.
-export function hostValueText({ free, cycle }, price) {
+// What the calculator says. The big figure is the year at the host's own rent when they typed one,
+// otherwise the nights; the line under it always says the nights in words.
+export function hostValue({ free, cycle }, price) {
   const nights = free === 0
     ? 'Your roster keeps you home every night, so there are no nights to share.'
     : `Your room is empty ${free} of every ${cycle} nights while you’re on site.`;
-  if (free === 0 || price == null) return { nights, money: null };
-  return {
-    nights,
-    money: `At ${money(price)} a week, that’s ${money(price * WEEKS_PER_YEAR)} a year towards your rent or mortgage.`,
-  };
+  if (free === 0 || price == null) return { big: String(free), unit: `empty nights every ${cycle} days`, nights };
+  return { big: formatMoney(price * WEEKS_PER_YEAR), unit: `a year at ${formatMoney(price)} a week`, nights };
 }

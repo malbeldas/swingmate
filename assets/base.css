@@ -1055,32 +1055,72 @@ html.tour-open body { overflow: hidden; }
 .swing-cell.m-off { background: var(--sand); color: var(--muted); }
 .swatch.gap { background: repeating-linear-gradient(135deg, var(--sand) 0 3px, #e9c9b0 3px 6px); outline: 1px solid var(--amber-ink); outline-offset: -1px; }
 
-/* For hosts (Maxi, 3 Dec 2026): the second way in on the home, and host.html. The host's free
-   nights use the "room free" teal of the swing pictures; their nights at home, the amber. */
+/* For hosts (Maxi, 3 Dec 2026): the second way in on the home, and host.html as a landing:
+   the worth of their empty nights first, then why, how and what keeps them in control. The host's
+   free nights use the "room free" teal of the swing pictures; their nights at home, the amber. */
 .host-door { justify-self: start; display: inline-flex; align-items: center; gap: var(--s-3); min-height: 48px; padding: var(--s-2) var(--s-4) var(--s-2) var(--s-2); border-radius: var(--r-pill); background: var(--white); border: 1px solid var(--line); color: var(--navy); text-decoration: none; font-size: var(--t-small); line-height: var(--t-small-lh); box-shadow: 0 1px 2px rgb(21 34 56 / 6%); transition: border-color 0.2s, box-shadow 0.2s; }
 .host-door:hover, .host-door:focus-visible { border-color: var(--amber); box-shadow: 0 2px 10px rgb(21 34 56 / 10%); }
 .host-door:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 .host-door-icon { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--amber); color: var(--navy); display: inline-flex; align-items: center; justify-content: center; }
 .host-door-arrow { flex: none; font-weight: 700; transition: transform 0.2s; }
 .host-door:hover .host-door-arrow { transform: translateX(3px); }
-.host-hero { padding: var(--s-8) 0; }
-.host-hero-grid { display: grid; gap: var(--s-6); align-items: center; }
-@media (min-width: 1024px) { .host-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-8); } .host-swing .swing-row { grid-template-columns: 150px minmax(0, 1fr); } }
-.host-swing { color: var(--text); }
+.btn-lg { min-height: 56px; padding: 0 var(--s-6); font-size: var(--t-body); }
 .trust-band .btn-primary { background: var(--amber); border-color: var(--amber); color: var(--navy); }
-.host-hero h1 { font-size: var(--t-display-2); line-height: var(--t-display-2-lh); letter-spacing: -0.03em; margin: 0; }
-.host-hero .accent-navy { display: block; }
-.host-hero .lead { max-width: 52ch; }
-.host-hero .small { margin: 0; }
-.host-lines { margin: 0; color: var(--text-2); }
-.host-lines strong { display: block; margin-top: var(--s-2); color: var(--navy); font-size: var(--t-h3); line-height: var(--t-h3-lh); font-family: var(--font-display); }
-.host-lines strong[hidden] { display: none; }
+.host-section-title { font-size: var(--t-display-2); line-height: var(--t-display-2-lh); letter-spacing: -0.03em; margin: 0; max-width: 20ch; }
+
+/* Hero: the promise on the left, the calculator as a white card on the right. */
+.host-hero { padding: var(--s-8) 0 var(--s-12); }
+.host-hero-grid { display: grid; gap: var(--s-8); align-items: center; }
+.host-hero h1 { font-size: var(--t-display-2); line-height: var(--t-display-2-lh); letter-spacing: -0.035em; margin: 0; }
+.host-h1-accent { display: inline; color: var(--navy); background: linear-gradient(transparent 66%, rgb(255 255 255 / 55%) 66%, rgb(255 255 255 / 55%) 90%, transparent 90%); }
+.host-hero h1 .host-h1-accent::before { content: ''; display: block; }
+.host-hero .lead { max-width: 46ch; }
+.host-ticks { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); font-weight: 600; font-size: var(--t-small); }
+.host-ticks li { display: inline-flex; align-items: center; gap: var(--s-2); }
+.host-calc { position: relative; overflow: hidden; padding: var(--s-6); display: grid; gap: var(--s-5); box-shadow: 0 18px 40px rgb(21 34 56 / 18%); border: 0; }
+.host-calc h2, .band-amber .host-calc h2 { margin: 0; font-size: var(--t-h3); line-height: var(--t-h3-lh); letter-spacing: 0; max-width: none; }
+.host-price { position: relative; display: block; }
+.host-price-sign { position: absolute; left: var(--s-4); top: 50%; transform: translateY(-50%); font-weight: 700; color: var(--navy); }
+.field .host-price input { padding-left: calc(var(--s-4) + 14px); font-size: var(--t-h3); font-weight: 700; }
+.host-result { display: grid; gap: var(--s-2); padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.host-result p { margin: 0; }
+#host-stat .stat-num { font-size: 72px; }
+#host-stat.is-money .stat-num { color: var(--teal); }
+.host-nights-line { color: var(--navy); font-weight: 600; }
+@media (max-width: 479px) { #host-stat .stat-num { font-size: 56px; } .host-calc { padding: var(--s-5); } }
+@media (min-width: 1024px) {
+  .host-hero { padding: var(--s-12) 0; }
+  .host-hero-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: var(--s-12); }
+  .host-hero h1 { font-size: var(--t-display); line-height: var(--t-display-lh); letter-spacing: -0.04em; }
+}
+
+/* Benefits: four cards, an amber icon each. */
+.host-benefits { list-style: none; margin: var(--s-4) 0 0; padding: 0; display: grid; gap: var(--s-4); }
+.host-benefits li { padding: var(--s-6); }
+.host-benefits h3 { margin: var(--s-2) 0 0; }
+.host-benefits p { margin: 0; }
+.host-benefit-icon { width: 52px; height: 52px; border-radius: 14px; background: var(--amber); color: var(--navy); display: inline-flex; align-items: center; justify-content: center; }
+@media (min-width: 768px) { .host-benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .host-benefits { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Night by night: the calendar of the calculator. */
 .host-card .nights-result .btn { align-self: flex-start; }
-.host-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-4); }
-.host-steps li { position: relative; }
-.host-steps h3 { margin: 0; }
-.host-steps p { margin: 0; }
-.host-step-num { width: 36px; height: 36px; border-radius: 50%; background: var(--navy); color: var(--cream); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 800; }
-@media (min-width: 768px) { .host-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1024px) { .host-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.host-card .nights-controls p { margin: 0; }
 @media (min-width: 900px) { .host-card { grid-template-areas: 'controls result'; } }
+
+/* How it works: three numbered steps beside the swing picture. */
+.host-how-grid { display: grid; gap: var(--s-8); align-items: center; }
+.host-steps { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: grid; gap: var(--s-5); }
+.host-steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-4); align-items: start; }
+.host-steps h3 { margin: 0 0 var(--s-1); }
+.host-steps p { margin: 0; }
+.host-step-num { width: 40px; height: 40px; border-radius: 50%; background: var(--navy); color: var(--cream); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 800; }
+.host-swing { color: var(--text); margin: 0; }
+@media (min-width: 1024px) { .host-how-grid { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: var(--s-12); } .host-swing .swing-row { grid-template-columns: 150px minmax(0, 1fr); } }
+
+.host-faq-wrap .faq { max-width: 760px; }
+.host-final { padding: var(--s-12) 0; text-align: center; }
+.host-final-inner { align-items: center; }
+.host-final h2 { margin: 0 auto; max-width: 20ch; }
+.host-final .lead { margin: 0; }
+.host-final .cta-row { justify-content: center; }

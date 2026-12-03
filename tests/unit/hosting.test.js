@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeRoster, neededNights } from '../../core/roster.js';
-import { freePerCycle, hostValueText, parseHostPrice, roomFreeNights } from '../../core/hosting.js';
+import { freePerCycle, hostValue, parseHostPrice, roomFreeNights } from '../../core/hosting.js';
 
 const r = (daysOn, daysOff, extra = {}) => makeRoster({ daysOn, daysOff, anchor: '2026-12-07', ...extra });
 
@@ -35,10 +35,12 @@ test('host page: only a whole weekly price from 1 to 5000 counts', () => {
   for (const bad of ['', '0', '-5', '12.5', 'abc', '5001', null, undefined]) assert.equal(parseHostPrice(bad), null, String(bad));
 });
 
-test('host page: the money line comes only from the price the host typed (BR-TRU-006)', () => {
-  assert.deepEqual(hostValueText({ free: 13, cycle: 21 }, null), {
-    nights: 'Your room is empty 13 of every 21 nights while you’re on site.', money: null,
+test('host page: money only from the price the host types (BR-TRU-006)', () => {
+  assert.deepEqual(hostValue({ free: 13, cycle: 21 }, null), {
+    big: '13', unit: 'empty nights every 21 days', nights: 'Your room is empty 13 of every 21 nights while you’re on site.',
   });
-  assert.equal(hostValueText({ free: 13, cycle: 21 }, 300).money, 'At $300 a week, that’s $15,600 a year towards your rent or mortgage.');
-  assert.equal(hostValueText({ free: 0, cycle: 14 }, 300).money, null);
+  const withPrice = hostValue({ free: 13, cycle: 21 }, 300);
+  assert.equal(withPrice.big, '$15,600');
+  assert.equal(withPrice.unit, 'a year at $300 a week');
+  assert.equal(hostValue({ free: 0, cycle: 14 }, 300).big, '0');
 });

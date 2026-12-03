@@ -6,7 +6,7 @@
 // personal data). Without a database the page still works: only the account menu needs it.
 import { addDays, dayNumber, mod } from '../../core/dates.js';
 import { ROSTER_PATTERNS, makeRoster } from '../../core/roster.js';
-import { freePerCycle, hostValueText, parseHostPrice, roomFreeNights } from '../../core/hosting.js';
+import { freePerCycle, hostValue, parseHostPrice, roomFreeNights } from '../../core/hosting.js';
 import { writeHostPrice } from '../host-price.js';
 import { writeVisitorRoster } from '../visitor-roster.js';
 import { swingRows } from '../ui/swing-demo.js';
@@ -60,14 +60,11 @@ function render(form, today) {
   const roster = readRoster(form);
   const count = freePerCycle(roster);
   const price = parseHostPrice(form.price.value);
-  document.getElementById('host-stat').replaceChildren(
-    el('strong', { class: 'stat-num' }, String(count.free)),
-    el('span', { class: 'stat-text' }, ` empty nights every ${count.cycle} days`));
-  const text = hostValueText(count, price);
-  document.getElementById('host-nights-line').textContent = text.nights;
-  const moneyLine = document.getElementById('host-money-line');
-  moneyLine.textContent = text.money ?? '';
-  moneyLine.hidden = !text.money;
+  const value = hostValue(count, price);
+  const stat = document.getElementById('host-stat');
+  stat.classList.toggle('is-money', price != null && count.free > 0);
+  stat.replaceChildren(el('strong', { class: 'stat-num' }, value.big), el('span', { class: 'stat-text' }, ` ${value.unit}`));
+  document.getElementById('host-nights-line').textContent = value.nights;
   document.querySelectorAll('#host-roster-chips button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pattern === form.pattern.value)));
 
   // Lined up under Monday to Sunday: blank days before today, then four weeks of nights.
@@ -91,12 +88,14 @@ function init() {
   for (const [i, p] of ROSTER_PATTERNS.entries()) form.pattern.add(new Option(p.label, String(i)));
   document.getElementById('host-roster-chips').replaceChildren(...ROSTER_PATTERNS.map((p, i) => el('button', {
     type: 'button', 'data-pattern': String(i), 'aria-pressed': String(i === 0),
-    onclick: () => { form.pattern.value = String(i); form.dispatchEvent(new Event('input', { bubbles: true })); },
+    onclick: () => { form.pattern.value = String(i); form.pattern.dispatchEvent(new Event('input', { bubbles: true })); },
   }, p.label)));
   form.anchor.value = nextMonday(today);
   form.anchor.min = addDays(today, -365);
   form.price.addEventListener('input', () => { form.price.value = form.price.value.replace(/\D/g, ''); });
-  form.addEventListener('input', () => {
+  // Some of the form's fields sit further down the page (form="host-form"); their events don't reach the form.
+  document.addEventListener('input', (event) => {
+    if (event.target.form !== form) return;
     render(form, today);
     // BR-ROS-006: kept for this session only, so signing up can offer to save it (AC-002-4).
     writeVisitorRoster(readRoster(form));
@@ -107,9 +106,9 @@ function init() {
   document.getElementById('host-swing-rows').replaceChildren(...swingRows(today, 14, 'host'));
 
   const strip = document.getElementById('host-strip');
-  reveal(document.querySelectorAll('#host-swing, #host-nights .card'), (element) => {
+  reveal(document.querySelectorAll('#host-swing, #host-nights .card, .host-benefits li'), (element) => {
     if (element.id === 'host-swing') element.querySelectorAll('.swing-cells').forEach(playCells);
-    else { strip.dataset.seen = '1'; playCells(strip); }
+    else if (element.contains(strip)) { strip.dataset.seen = '1'; playCells(strip); }
   });
   initAccountMenu(document.getElementById('account'));
 }
