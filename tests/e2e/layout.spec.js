@@ -8,7 +8,7 @@ import { requireLocalSupabase } from './auth-helpers.js';
 test.beforeAll(requireLocalSupabase);
 
 const PAGES = ['/', '/search.html', '/listing.html', '/messages.html', '/list.html', '/account.html', '/admin.html',
-  '/find.html', '/how-it-works.html', '/safety.html', '/terms.html', '/privacy.html', '/email-action.html'];
+  '/find.html', '/how-it-works.html', '/host.html', '/safety.html', '/terms.html', '/privacy.html', '/email-action.html'];
 
 async function frame(page) {
   return page.evaluate(() => {

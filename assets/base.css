@@ -605,8 +605,9 @@ h1, h2 { letter-spacing: -0.02em; }
 @media (min-width: 1024px) {
   /* Copy and photo side by side, the photo as tall as the copy; the search runs the full width
      under both as one bar, and the three promises sit in a row under it. Nothing hangs alone. */
-  .hero-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'copy' 'cta' 'form' 'ticks'; column-gap: var(--s-8); row-gap: var(--s-6); }
-  .hero-grid.with-photo { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); grid-template-areas: 'copy photo' 'cta photo' 'form form' 'ticks ticks'; }
+  .hero-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'copy' 'cta' 'form' 'door' 'ticks'; column-gap: var(--s-8); row-gap: var(--s-6); }
+  .hero-grid.with-photo { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); grid-template-areas: 'copy photo' 'cta photo' 'form form' 'door door' 'ticks ticks'; }
+  .hero-grid .host-door { grid-area: door; }
   .hero-grid .hero-copy { grid-area: copy; align-self: end; }
   .hero-grid .cta-row { grid-area: cta; }
   .hero-grid .home-search { grid-area: form; }
@@ -1034,9 +1035,9 @@ html.tour-open body { overflow: hidden; }
 .statement { margin: 0; padding-left: var(--s-4); border-left: 4px solid var(--amber); font-size: var(--t-h2); line-height: var(--t-h2-lh); font-weight: 700; color: var(--navy); }
 .link-arrow { align-self: flex-start; padding-left: 0; text-decoration: underline; text-underline-offset: 3px; }
 .link-arrow::after { content: ' →'; }
-#home-swing { margin: 0; }
-#home-swing .demo-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
-#home-swing .swing-cells { grid-template-columns: repeat(14, minmax(0, 1fr)); }
+#home-swing, #host-swing { margin: 0; }
+#home-swing .demo-head, #host-swing .demo-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+#home-swing .swing-cells, #host-swing .swing-cells { grid-template-columns: repeat(14, minmax(0, 1fr)); }
 .band-amber { background: var(--amber); color: var(--navy); }
 .band-amber .eyebrow { color: var(--navy); opacity: 0.8; }
 .band-amber .lead { color: var(--navy); }
@@ -1053,3 +1054,33 @@ html.tour-open body { overflow: hidden; }
 .swing-cell.m-gap { background: repeating-linear-gradient(135deg, var(--sand) 0 4px, #e9c9b0 4px 8px); color: var(--navy); outline: 1px solid var(--amber-ink); outline-offset: -1px; }
 .swing-cell.m-off { background: var(--sand); color: var(--muted); }
 .swatch.gap { background: repeating-linear-gradient(135deg, var(--sand) 0 3px, #e9c9b0 3px 6px); outline: 1px solid var(--amber-ink); outline-offset: -1px; }
+
+/* For hosts (Maxi, 3 Dec 2026): the second way in on the home, and host.html. The host's free
+   nights use the "room free" teal of the swing pictures; their nights at home, the amber. */
+.host-door { justify-self: start; display: inline-flex; align-items: center; gap: var(--s-3); min-height: 48px; padding: var(--s-2) var(--s-4) var(--s-2) var(--s-2); border-radius: var(--r-pill); background: var(--white); border: 1px solid var(--line); color: var(--navy); text-decoration: none; font-size: var(--t-small); line-height: var(--t-small-lh); box-shadow: 0 1px 2px rgb(21 34 56 / 6%); transition: border-color 0.2s, box-shadow 0.2s; }
+.host-door:hover, .host-door:focus-visible { border-color: var(--amber); box-shadow: 0 2px 10px rgb(21 34 56 / 10%); }
+.host-door:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.host-door-icon { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--amber); color: var(--navy); display: inline-flex; align-items: center; justify-content: center; }
+.host-door-arrow { flex: none; font-weight: 700; transition: transform 0.2s; }
+.host-door:hover .host-door-arrow { transform: translateX(3px); }
+.host-hero { padding: var(--s-8) 0; }
+.host-hero-grid { display: grid; gap: var(--s-6); align-items: center; }
+@media (min-width: 1024px) { .host-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-8); } .host-swing .swing-row { grid-template-columns: 150px minmax(0, 1fr); } }
+.host-swing { color: var(--text); }
+.trust-band .btn-primary { background: var(--amber); border-color: var(--amber); color: var(--navy); }
+.host-hero h1 { font-size: var(--t-display-2); line-height: var(--t-display-2-lh); letter-spacing: -0.03em; margin: 0; }
+.host-hero .accent-navy { display: block; }
+.host-hero .lead { max-width: 52ch; }
+.host-hero .small { margin: 0; }
+.host-lines { margin: 0; color: var(--text-2); }
+.host-lines strong { display: block; margin-top: var(--s-2); color: var(--navy); font-size: var(--t-h3); line-height: var(--t-h3-lh); font-family: var(--font-display); }
+.host-lines strong[hidden] { display: none; }
+.host-card .nights-result .btn { align-self: flex-start; }
+.host-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-4); }
+.host-steps li { position: relative; }
+.host-steps h3 { margin: 0; }
+.host-steps p { margin: 0; }
+.host-step-num { width: 36px; height: 36px; border-radius: 50%; background: var(--navy); color: var(--cream); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 800; }
+@media (min-width: 768px) { .host-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .host-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .host-card { grid-template-areas: 'controls result'; } }

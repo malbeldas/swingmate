@@ -87,6 +87,12 @@ test('the home is a landing: search first, the opposite swing in one picture, ho
   await expect(page.locator('#safety h2')).toHaveText('Built for trust');
   await expect(page.locator('#safety .trust-item')).toHaveCount(4);
   await expect(page.locator('#cta-try')).toHaveAttribute('href', 'how-it-works.html#your-nights');
+  // The way in for people with a room: the hero, the menu and the amber band all lead to host.html.
+  await expect(page.locator('#host-door')).toHaveAttribute('href', 'host.html');
+  await expect(page.locator('#host-door')).toContainText('Have a room?');
+  await expect(page.locator('#nav-hosts')).toHaveAttribute('href', 'host.html');
+  await expect(page.locator('#cta-host-page')).toHaveAttribute('href', 'host.html#host-nights');
+  await expect(page.locator('#cta-list')).toHaveAttribute('href', 'list.html');
   // Instagram links carry the Instagram mark.
   for (const id of ['#cta-instagram', '#cta-host', '#footer-instagram']) await expect(page.locator(`${id} svg`)).toHaveCount(1);
 });
