@@ -8,6 +8,7 @@ import { getClient } from '../db.js';
 import { startTour } from '../ui/tour.js';
 import { el } from '../ui/dom.js';
 import { initAccountMenu } from '../ui/account-menu.js';
+import { readHostPrice } from '../host-price.js';
 import { openAuthSheet } from '../ui/auth-sheet.js';
 import { phoneVerifyForm } from '../ui/phone-verify.js';
 import { openRosterPicker, rosterLegend } from '../ui/roster-picker.js';
@@ -761,6 +762,7 @@ async function start() {
   } else {
     state.listing = listingFromRow(null, roster);
     state.listing.suburbId = profile.base_suburb_id ?? null; // most hosts list where they live
+    state.listing.weeklyPrice = readHostPrice(); // the rent they tried on host.html, if any
   }
   state.suburbText = await suburbLabel(state.listing.suburbId);
   state.place = await getPlace(state.listing.suburbId);

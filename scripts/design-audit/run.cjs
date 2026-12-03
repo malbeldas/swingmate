@@ -82,7 +82,7 @@ async function fake(route) {
     ['results', '/search.html?place=50054&radius=15'], ['search', '/search.html'],
     ['detail', `/listing.html?id=${rows[0].id}&place=50054&radius=15&in=${addDays(today, 7)}&out=${addDays(today, 21)}`],
     ['find', '/find.html'], ['messages', '/messages.html'], ['list', '/list.html'], ['account', '/account.html'], ['admin', '/admin.html'],
-    ['how', '/how-it-works.html'], ['safety', '/safety.html'], ['terms', '/terms.html'], ['email', '/email-action.html'], ['nolisting', '/listing.html'], ['notfound', '/404.html'],
+    ['how', '/how-it-works.html'], ['host', '/host.html'], ['safety', '/safety.html'], ['terms', '/terms.html'], ['email', '/email-action.html'], ['nolisting', '/listing.html'], ['notfound', '/404.html'],
   ].filter(([n]) => !process.env.ONLY || process.env.ONLY.split(',').includes(n));
   for (const [w, h, tag] of (process.env.SIZES ? JSON.parse(process.env.SIZES) : [[375, 740, 'm'], [1280, 800, 'd']])) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, timezoneId: 'Australia/Perth', locale: 'en-AU' });
