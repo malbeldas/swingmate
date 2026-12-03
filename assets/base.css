@@ -1126,3 +1126,25 @@ html.tour-open body { overflow: hidden; }
 .host-final h2 { margin: 0 auto; max-width: 20ch; }
 .host-final .lead { margin: 0; }
 .host-final .cta-row { justify-content: center; }
+
+/* Small phones (320–399 px): the header, the night strips and the wizard tabs keep their air. */
+@media (max-width: 359px) {
+  .site-header .wrap { gap: var(--s-1); }
+  .brand { gap: 6px; }
+  .wordmark { font-size: 17px; }
+  .account .btn-text { padding: var(--s-2) 6px; }
+  .account .btn-sm { padding: 0 var(--s-3); }
+  .field input[type='date'] { padding: 0 var(--s-2); }
+  .roster-btn.btn-sm { padding: 0 var(--s-3); }
+}
+@media (max-width: 399px) {
+  .swing-cells { gap: 1px; }
+  .swing-cell { font-size: 11px; letter-spacing: -0.04em; }
+  .wizard-progress { column-gap: 6px; }
+  .wizard-tab { font-size: 11px; letter-spacing: -0.01em; }
+}
+/* Detail: under 480 px the name goes above the strip, so the 14 nights get the full width. */
+@media (max-width: 479px) {
+  .match-strip .swing-row { grid-template-columns: minmax(0, 1fr); gap: var(--s-1); }
+}
+.section-head .btn-text { white-space: nowrap; flex: none; }
