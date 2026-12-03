@@ -47,7 +47,7 @@ async function fake(route) {
   const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
   if (p.startsWith('/storage/v1/object/public/listing-photos/')) {
     const n = p.match(/(\d)\.jpg$/)?.[1] ?? '0';
-    return route.fulfill({ status: 200, contentType: 'image/jpeg', body: fs.readFileSync(process.env.PHOTO_DIR ? path.join(process.env.PHOTO_DIR, `${n}.jpg`) : `${REPO}/scripts/uat/photos/${['bed-0', 'room-1', 'bed-5'][n] ?? 'bed-0'}.jpg`) });
+    return route.fulfill({ status: 200, contentType: 'image/jpeg', body: fs.readFileSync(process.env.PHOTO_DIR ? path.join(process.env.PHOTO_DIR, `${n}.jpg`) : `${REPO}/scripts/uat/photos/${['bed-0', 'bed-1', 'bed-5'][n] ?? 'bed-0'}.jpg`) });
   }
   if (p === '/rest/v1/suburbs') {
     const id = url.searchParams.get('id')?.replace('eq.', '');
