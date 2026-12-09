@@ -247,10 +247,12 @@ Son opcionales: estadía mínima, quiénes viven y cuántos en roster, minutos a
 **Comportamiento:**
 - `draft`: se guarda a medias y no se ve en público.
 - `active`: aparece en la búsqueda.
-- `paused` y `filled`: no aparecen en la búsqueda, pero el link directo muestra el aviso con un rótulo y sin caja de mensaje.
+- `paused` y `filled`: no aparecen en la búsqueda, pero el link directo muestra el aviso con un rótulo y sin caja de mensaje. Conservan todo lo cargado y vuelven a `active` con un toque, sin repetir el wizard.
+- Al pausar, el host puede elegir una fecha de vuelta, desde mañana hasta 84 noches adelante en la zona horaria del aviso. Ese día el aviso vuelve solo a `active`, salvo que el host esté suspendido (si le levantan la suspensión con la fecha ya pasada, vuelve en la hora siguiente). Cualquier otro cambio de estado borra la fecha.
 - `hidden`: lo ocultó un admin y no se ve.
 - `removed`: lo eliminó el host. Se conserva 90 días por si hay reportes y después se borra (`BR-PRV-003`).
 **Excepciones:** ninguna.
+**Estado:** la fecha de vuelta la pidió Maxi el 9 Dic 2026.
 
 ### BR-LST-003 — Requisitos para publicar
 **Aplica a:** paso final del wizard.

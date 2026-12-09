@@ -50,7 +50,7 @@ Leyenda: ✅ permitido · ❌ no permitido · *(cond.)* permitido con la condici
 | P-05 | `rosters` | leer / escribir | ❌ | ❌ | ✅ | ❌ | ❌ | BR-ROS-001 |
 | P-06 | `listings` | leer activos de otros | Solo vía `search_listings` / `get_listing` | ← | — | — | ✅ | BR-LST-002 |
 | P-07 | `listings` | crear | ❌ | ✅ *(perfil listo, no suspendido)* | — | — | ✅ | BR-LST-003 |
-| P-08 | `listings` | editar / pausar / filled / remove | ❌ | ❌ | ✅ *(si no está `hidden`)* | — | ✅ | BR-LST-002 |
+| P-08 | `listings` | editar / pausar / filled / remove | ❌ | ❌ | ✅ *(si no está `hidden`; la fecha de vuelta solo vía `pause_listing`)* | — | ✅ | BR-LST-002 |
 | P-09 | `listings` | pasar a `active` | ❌ | ❌ | Solo vía `publish_listing` | — | ✅ | BR-LST-003 |
 | P-10 | `listings` | pasar a `hidden` | ❌ | ❌ | ❌ | — | ✅ con nota | BR-ADM-001 |
 | P-11 | `listing_private` | leer / escribir | ❌ | ❌ | ✅ | ❌ | ❌ | BR-TRU-003 |
@@ -95,6 +95,8 @@ Son `security definer` porque leen datos que el usuario no puede leer directo. C
 | Edge `checkout` | user | Sesión vigente, perfil mínimo, cobro `on`, clave `sk_test_` (`BR-PAY-006`) | Claves de Stripe |
 | `inquirer_card` | user | Que sea el host de esa conversación | Email, teléfono |
 | `publish_listing` | owner | `BR-LST-001/003/007` | — |
+| `pause_listing` | owner | Aviso propio `active` o `paused`; fecha de mañana a 84 noches (`BR-LST-002`) | — |
+| `resume_paused_listings` | solo `pg_cron` | Sin grant a anon ni user | — |
 | Edge `admin-*` | admin | `is_admin()` y nota no vacía | — |
 | Edge `outcome` | anon con token | Token firmado, vigente 60 días, de esa conversación | — |
 | Edge `calendar-confirm` | anon con token | Token firmado del host y aviso | — |

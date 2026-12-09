@@ -71,6 +71,7 @@ No hay staging en el piloto: el plan gratuito permite dos proyectos y GitHub Pag
 | `alerts` | Diaria 7:00 | Alertas | UC-053 |
 | `calendar-checks` | Diaria 8:00 | Pedido de confirmar calendario | UC-054 |
 | `cleanup` | Diaria 3:00 | Borra excepciones pasadas, avisos `removed` de más de 90 días sin reportes abiertos, fotos sin dueño y códigos de SMS de más de 2 días; anonimiza reportes y el registro de moderación de más de 2 años | BR-PRV-003, BR-ADM-001 |
+| `resume-paused` | Cada hora | Vuelve a la búsqueda los avisos pausados cuya fecha de vuelta llegó (SQL directo, sin Edge Function) | BR-LST-002, AC-022-5 |
 | `smoke-uat.yml` | Diaria 6:30 (GitHub Actions) y después de cada deploy | Chequea la web y la base solo leyendo; también evita que el plan gratuito pause el proyecto | §7 |
 
 ## 5. Costos
