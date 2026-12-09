@@ -154,6 +154,7 @@ El email, su verificación y el celular verificado viven en `auth.users` (`email
 | accuracy_declared_at | `timestamptz` | NULL | `BR-LST-003`. |
 | published_at | `timestamptz` | NULL | Primera publicación. |
 | hidden_reason | `text` | NULL | Lo escribe un admin. |
+| paused_until | `date` | NULL, CHECK solo con `status = 'paused'` | Fecha de vuelta (`BR-LST-002`). Solo la escribe `pause_listing`; otro estado la borra (trigger `listings_paused_until_clear`). |
 | removed_at | `timestamptz` | NULL | |
 | created_at, updated_at | `timestamptz` | | |
 
@@ -426,6 +427,9 @@ Solo se inserta (desde la web, con RLS) y solo la leen los admins.
 | `refund_pass(payment_intent)` | SQL, `security definer`, solo `service_role` | Marca `refunded` y vence el pase en ese momento. | BR-PAY-005 |
 | `inquirer_card(conversation_id)` | SQL, `security definer` | Ficha de quien consulta para el host de esa conversación. | BR-TRU-001 |
 | `publish_listing(listing_id)` | SQL, `security definer` | Verifica `BR-LST-001/003/007`, calcula el círculo público desde `listing_private` y pasa a `active`. | BR-LST-001/003/004/007 |
+| `pause_listing(listing_id, until date)` | SQL, `security definer` | Solo el dueño: pausa un aviso `active` o cambia la fecha de uno `paused`. `until` NULL o de mañana a 84 noches en la zona del aviso (`listing_today`). | BR-LST-002 |
+| `resume_paused_listings()` | SQL, `security definer`, solo `pg_cron` | Vuelve a `active` los avisos `paused` con `paused_until` cumplida, salvo de hosts suspendidos; si no pasan `listings_check_publishable`, quedan pausados sin fecha. | BR-LST-002 |
+| trigger `listings_paused_until_clear` | trigger | Borra `paused_until` cuando el estado deja de ser `paused`. | BR-LST-002 |
 | trigger `messages_before_insert` | trigger | Rechaza si el remitente está suspendido o bloqueado; marca `risk_flag`; actualiza `last_message_at`, `first_reply_at` y el leído del remitente. | BR-MSG-006/008 |
 | trigger `availability_touch` | trigger | Actualiza `calendar_confirmed_at` cuando cambian reglas o excepciones. | BR-AVL-006 |
 | trigger `alerts_limit` | trigger | Máximo 5 alertas activas por usuario. | UC-006 E1 |

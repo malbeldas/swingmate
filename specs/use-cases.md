@@ -53,7 +53,7 @@
 
 **Flujo principal:**
 1. La persona escribe una ubicación en la home y elige una sugerencia de la lista.
-2. Opcionalmente elige fechas de entrada y salida.
+2. Opcionalmente elige fechas de entrada y salida en un solo calendario: el primer toque es la entrada y el segundo la salida.
 3. Opcionalmente carga su roster (UC-002). Si tiene sesión y roster guardado, viene precargado.
 4. Toca "Search homes".
 5. El sistema arma las noches que necesita (`BR-SRC-001`), trae los avisos activos dentro del radio y calcula el fit de cada uno (`BR-FIT-001`).
@@ -67,7 +67,7 @@
 
 **Casos de error:**
 - **E1 — Ubicación no reconocida:** no se busca; se pide elegir de la lista.
-- **E2 — Fechas inválidas:** se marca el campo y se explica la regla de `BR-SRC-002`.
+- **E2 — Fechas inválidas:** se marca el campo y se explica la regla de `BR-SRC-002`. El calendario no deja elegir días pasados, entradas a más de 12 meses ni una salida antes de la entrada; el error queda para fechas que llegan en el link.
 - **E3 — Sin conexión o error del servidor:** "We couldn't load homes. Try again." con botón de reintento; se conservan los datos cargados.
 
 **Postcondiciones:**
@@ -439,7 +439,9 @@ Cada paso muestra "Step N of 5" y un consejo corto que se puede cerrar (`DEC-016
 4. Toca "My calendar is up to date" cuando corresponde.
 
 **Flujos alternativos:**
-- **A1 — Eliminar:** pide confirmación y pasa a `removed` (`BR-LST-002`).
+- **A1 — Eliminar:** pide confirmación avisando que para volver a publicarlo hay que empezar de cero; si el aviso está activo ofrece "Pause instead". Al confirmar pasa a `removed` (`BR-LST-002`).
+- **A2 — Volver a publicar:** un aviso `paused` o `filled` conserva todo y vuelve a `active` con "Resume" o "Reactivate", sin repetir el wizard.
+- **A3 — Pausar hasta una fecha:** al pausar elige, si quiere, "Back in search on" (de mañana a 84 noches); la tarjeta muestra "Paused until …" y puede cambiar o quitar la fecha. Ese día el aviso vuelve solo a la búsqueda.
 
 **Casos de error:**
 - **E1 — Aviso oculto por un admin:** solo puede verlo y leer el motivo; no puede reactivarlo.
@@ -451,6 +453,8 @@ Cada paso muestra "Step N of 5" y un consejo corto que se puede cerrar (`DEC-016
 - AC-022-1: una noche bloqueada deja de cubrir esa noche en el fit de cualquier búsqueda inmediatamente.
 - AC-022-2: un aviso pausado desaparece de la búsqueda y sigue visible por link con rótulo.
 - AC-022-3: un aviso oculto por un admin no se puede reactivar desde la cuenta del host.
+- AC-022-4: la fecha de vuelta se acepta solo desde mañana hasta 84 noches adelante, y My places la muestra en el rótulo del aviso.
+- AC-022-5: el día de la fecha de vuelta el aviso vuelve solo a la búsqueda con todo lo que tenía; antes de esa fecha, o si el host está suspendido, sigue pausado.
 
 **Reglas referenciadas:** BR-AVL-003, BR-AVL-006, BR-LST-002.
 
