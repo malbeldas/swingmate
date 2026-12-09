@@ -393,8 +393,9 @@ function rangesEditor(onChange) {
   const box = el('div', { class: 'stack-tight', id: 'ranges' });
   const draw = () => {
     const ranges = l.ranges ?? [];
+    // Spread: replaceChildren takes nodes, not an array (an array came out as text, so no row showed).
     box.replaceChildren(
-      ranges.map((r, i) => {
+      ...ranges.map((r, i) => {
         // One calendar per range (Maxi, 9 Dec 2026): first and last night in one go. The last night is
         // what people pick; the base stores the day after (end_exclusive).
         const field = dateRangeMarkup({ id: `range-${i}`, label: `Dates ${i + 1}`, names: [`range-from-${i}`, `range-to-${i}`],
