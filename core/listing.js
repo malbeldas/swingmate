@@ -518,14 +518,36 @@ export const PLACES_TEXTS = {
   fill: 'Mark as filled',
   reactivate: 'Reactivate',
   remove: 'Delete',
-  confirmRemove: 'Delete this listing? People who search won’t see it again. Your conversations stay.',
   confirmRemoveYes: 'Yes, delete it',
+  pauseInstead: 'Pause instead',
   keep: 'Keep it',
+  calendarHint: 'Rented it for some nights? Tap them to block them and keep the rest open.',
   upToDate: 'My calendar is up to date',
   hidden: (reason) => `SwingMate hid this listing${reason ? `: ${reason}` : ''}. You can’t reactivate it. Write to support if you think it’s a mistake.`,
   failed: 'That didn’t work. Try again.',
   draft: 'Not published yet',
 };
+
+// Paused and filled listings keep everything; the line under them says so, so the host doesn't
+// delete one only to take a break or because it's rented for a while.
+const SAVED_NOTES = {
+  paused: 'Out of search for now. Everything is saved: Resume puts it back with one tap.',
+  filled: 'Out of search for now. Everything is saved: Reactivate it with one tap when the room is free again.',
+};
+export function placeSavedNote(status) {
+  return SAVED_NOTES[status] ?? null;
+}
+
+// The delete question (UC-022 A1). A published listing would have to go through the wizard again,
+// so it says so, and a live one offers pausing instead (pauseInstead).
+export function removeQuestion(status) {
+  if (status === 'draft') return { text: 'Delete this draft? What you filled in so far is lost.', pauseInstead: false };
+  const lost = 'Delete this listing? To list it again you’d start from scratch. Your conversations stay.';
+  if (status === 'active') {
+    return { text: `${lost} Rented it for a while or need a break? Pause it instead: everything stays saved.`, pauseInstead: true };
+  }
+  return { text: `${lost} While it’s ${status === 'filled' ? 'filled' : 'paused'} it’s already out of search and stays saved.`, pauseInstead: false };
+}
 
 // What each status lets the host do (BR-LST-002, P-08, AC-022-3: nothing on a hidden listing).
 export function placeActions(status) {

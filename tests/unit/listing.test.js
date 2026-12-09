@@ -6,7 +6,7 @@ import { REPHRASE_RULES } from '../../core/text-checks.js';
 import {
   calendarCheckDue, calendarUpdatedText, canPublish, checkPhotoFile, conversationView, exceptionChange, exceptionsToRows, extrasLabels,
   FEATURES, firstIncompleteStep, LISTING_LIMIT, listingFromRow, listingLimitReached, listingPhotoPath, listingToRow,
-  listingView, nextBlockedText, nextPhotoPosition, PERKS, PHOTOS_MAX, PLACE_STATUS_LABELS, placeActions, PLACES_TEXTS, placeSummary, publishIssues, publishResultText, rangesToRows,
+  listingView, nextBlockedText, nextPhotoPosition, PERKS, PHOTOS_MAX, PLACE_STATUS_LABELS, placeActions, placeSavedNote, PLACES_TEXTS, placeSummary, publishIssues, publishResultText, rangesToRows, removeQuestion,
   resizeDimensions, saveIssues, STEP_TIPS, STEP_TITLES, stepIssues, stepLabel, TEXTS, toggleNight, TOTAL_STEPS, WIZARD_TEXTS,
 } from '../../core/listing.js';
 
@@ -327,6 +327,25 @@ test('AC-022-3 BR-LST-002 what each status lets the host do', () => {
   assert.deepEqual(on('draft'), ['finish', 'remove']);
   assert.deepEqual(on('hidden'), [], 'a hidden listing can only be looked at');
   assert.equal(PLACE_STATUS_LABELS.active, 'Live');
+});
+
+test('UC-022 BR-LST-002 a paused or filled place says everything is saved and comes back with one tap', () => {
+  assert.match(placeSavedNote('paused'), /Everything is saved: Resume/);
+  assert.match(placeSavedNote('filled'), /Everything is saved: Reactivate/);
+  for (const s of ['active', 'draft', 'hidden', 'removed']) assert.equal(placeSavedNote(s), null, s);
+});
+
+test('UC-022 A1 deleting warns it starts from scratch and a live listing offers pausing instead', () => {
+  const live = removeQuestion('active');
+  assert.equal(live.pauseInstead, true);
+  assert.match(live.text, /start from scratch/);
+  assert.match(live.text, /Pause it instead: everything stays saved/);
+  for (const s of ['paused', 'filled']) {
+    const q = removeQuestion(s);
+    assert.equal(q.pauseInstead, false, s);
+    assert.match(q.text, new RegExp(`While it’s ${s} it’s already out of search and stays saved`));
+  }
+  assert.deepEqual(removeQuestion('draft'), { text: 'Delete this draft? What you filled in so far is lost.', pauseInstead: false });
 });
 
 test('UC-022 the summary under each place', () => {

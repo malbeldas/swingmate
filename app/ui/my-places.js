@@ -7,8 +7,8 @@ import { el } from './dom.js';
 import { nightPicker } from './night-picker.js';
 import { todayIn } from '../../core/dates.js';
 import {
-  calendarUpdatedText, exceptionChange, listingFromRow, PLACE_STATUS_LABELS, placeActions, PLACES_TEXTS, placeSummary,
-  publishResultText,
+  calendarUpdatedText, exceptionChange, listingFromRow, PLACE_STATUS_LABELS, placeActions, placeSavedNote, PLACES_TEXTS,
+  placeSummary, publishResultText, removeQuestion,
 } from '../../core/listing.js';
 
 const TZ = 'Australia/Perth'; // BR-AVL-005: the pilot's suburbs are in WA
@@ -74,11 +74,14 @@ export function placesSection(ctx) {
       refresh();
     };
     const askRemove = () => {
-      buttons.replaceChildren(
-        el('p', { class: 'small', id: `confirm-remove-${row.id}` }, PLACES_TEXTS.confirmRemove),
+      const question = removeQuestion(row.status);
+      buttons.replaceChildren(...[
+        el('p', { class: 'small', id: `confirm-remove-${row.id}` }, question.text),
+        question.pauseInstead && el('button', { type: 'button', class: 'btn btn-primary btn-sm', 'data-action': 'pause-instead', onclick: () => setStatus('paused') }, PLACES_TEXTS.pauseInstead),
         el('button', { type: 'button', class: 'btn btn-danger btn-sm', onclick: () => setStatus('removed') }, PLACES_TEXTS.confirmRemoveYes),
-        el('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: () => drawButtons() }, PLACES_TEXTS.keep));
-      buttons.querySelector('.btn-secondary').focus();
+        el('button', { type: 'button', class: 'btn btn-secondary btn-sm', 'data-action': 'keep', onclick: () => drawButtons() }, PLACES_TEXTS.keep),
+      ].filter(Boolean));
+      buttons.querySelector('[data-action=keep]').focus();
     };
 
     const toggleCalendar = async () => {
@@ -123,6 +126,7 @@ export function placesSection(ctx) {
         refreshLines(row.id);
       } }, PLACES_TEXTS.upToDate);
       calendarSlot.replaceChildren(
+        el('p', { class: 'small text-2 place-calendar-hint' }, PLACES_TEXTS.calendarHint),
         picker.box,
         el('div', { class: 'cta-row' },
           confirm,
@@ -157,6 +161,7 @@ export function placesSection(ctx) {
           el('span', { class: 'small place-summary' }, placeSummary(row)),
           row.status !== 'draft' && row.status !== 'hidden' && el('span', { class: 'small text-2 place-updated' }, calendarUpdatedText(row.calendar_confirmed_on, row.today)))),
       row.status === 'hidden' && el('p', { class: 'closed-note small', id: `hidden-${row.id}` }, PLACES_TEXTS.hidden(row.hidden_reason)),
+      placeSavedNote(row.status) && el('p', { class: 'small text-2 place-saved-note', id: `saved-note-${row.id}` }, placeSavedNote(row.status)),
       buttons,
       error,
       calendarSlot);

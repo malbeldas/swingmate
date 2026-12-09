@@ -83,6 +83,7 @@ test('AC-022-1 AC-022-2 UC-022 the host blocks a night, confirms the calendar, p
 
   // AC-022-1: a tapped night is saved at once and shows Unavailable to everyone.
   await card.locator('[data-action=calendar]').click();
+  await expect(card.locator('.place-calendar-hint')).toHaveText('Rented it for some nights? Tap them to block them and keep the rest open.');
   const night = card.locator('.night-picker button.night.free:not([disabled])').nth(2);
   const date = await night.getAttribute('data-night');
   await night.click();
@@ -101,6 +102,8 @@ test('AC-022-1 AC-022-2 UC-022 the host blocks a night, confirms the calendar, p
   // AC-022-2: paused leaves the search and still opens by link, saying so and without the message box.
   await card.locator('[data-action=pause]').click();
   await expect(card.locator('.place-status')).toHaveText('Paused');
+  await expect(card.locator('.place-saved-note')).toContainText('Everything is saved: Resume puts it back with one tap.');
+  await card.screenshot({ path: test.info().outputPath(`places-paused-${test.info().project.name}.png`) });
   expect(await inSearch(request, id)).toBe(false);
   const other = await browser.newContext({ baseURL: new URL(page.url()).origin, viewport: page.viewportSize() });
   const visitor = await other.newPage();
@@ -111,6 +114,7 @@ test('AC-022-1 AC-022-2 UC-022 the host blocks a night, confirms the calendar, p
 
   await card.locator('[data-action=resume]').click();
   await expect(card.locator('.place-status')).toHaveText('Live');
+  await expect(card.locator('.place-saved-note')).toHaveCount(0);
   expect(await inSearch(request, id)).toBe(true);
 
   // UC-022: filled, then reactivated.
@@ -120,7 +124,17 @@ test('AC-022-1 AC-022-2 UC-022 the host blocks a night, confirms the calendar, p
   await card.locator('[data-action=reactivate]').click();
   await expect(card.locator('.place-status')).toHaveText('Live');
 
-  // Delete asks first, and keeping it changes nothing.
+  // Delete asks first and offers pausing instead, which keeps the listing to bring it back later.
+  await card.locator('[data-action=remove]').click();
+  await expect(card.locator(`#confirm-remove-${id}`)).toContainText('start from scratch');
+  await card.screenshot({ path: test.info().outputPath(`places-delete-or-pause-${test.info().project.name}.png`) });
+  await card.locator('[data-action=pause-instead]').click();
+  await expect(card.locator('.place-status')).toHaveText('Paused');
+  expect(await inSearch(request, id)).toBe(false);
+  await card.locator('[data-action=resume]').click();
+  await expect(card.locator('.place-status')).toHaveText('Live');
+
+  // Keeping it changes nothing.
   await card.locator('[data-action=remove]').click();
   await card.getByRole('button', { name: 'Keep it' }).click();
   await expect(card.locator('[data-action=remove]')).toBeVisible();
