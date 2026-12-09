@@ -176,7 +176,7 @@ function messageBox(l) {
       box.passPending && el('button', { type: 'button', class: 'btn-text', id: 'pass-check', onclick: () => waitForPass(3) }, PASS_TEXTS.checkAgain)),
     box.confirm && !box.error && el('p', { class: 'notice', id: 'message-confirm', role: 'status' }, MSG_TEXTS.confirm),
     el('p', { class: 'form-error', id: 'message-error', role: 'alert', hidden: !box.error }, box.error),
-    !closed && el('button', { type: 'button', class: 'btn btn-primary btn-block', id: 'send-message', disabled: sending, onclick: send },
+    !closed && el('button', { type: 'button', class: 'btn btn-primary btn-block', id: 'send-message', disabled: sending, 'aria-busy': sending && 'true', onclick: send },
       sending ? 'Sending…' : (box.error ? 'Try again' : 'Send message')),
     !closed && el('span', { class: 'small text-2' }, BOX_TEXTS.sendHint(Boolean(state.user), host)));
 }

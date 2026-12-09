@@ -5,6 +5,7 @@
 import { getClient } from '../db.js';
 import { captchaToken, CaptchaBlocked } from '../captcha.js';
 import { el } from './dom.js';
+import { BUSY_LABELS, setBusy } from './busy.js';
 import { TEXTS as ACCOUNT_TEXTS, withCaptcha } from '../../core/account.js';
 import { PRIVACY_TEXTS as T, exportFileName, reauthMethod } from '../../core/privacy.js';
 
@@ -47,12 +48,14 @@ export function privacySection(ctx) {
     if (method !== 'password') {
       reauthBox.replaceChildren(
         el('span', { class: 'small' }, T.reauth),
-        el('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: async () => {
+        el('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: async (e) => {
+          const button = e.currentTarget;
+          setBusy(button, true, BUSY_LABELS.opening(method === 'facebook' ? 'Facebook' : 'Google'));
           savePending(action);
           const db = await getClient();
           const redirectTo = new URL('account.html#privacy', location.href).href;
           const { error: oauthError } = await db.auth.signInWithOAuth({ provider: method, options: { redirectTo } });
-          if (oauthError) show(error, ACCOUNT_TEXTS.generic);
+          if (oauthError) { setBusy(button, false); show(error, ACCOUNT_TEXTS.generic); }
         } }, T[method]),
         error);
     } else {
@@ -61,18 +64,18 @@ export function privacySection(ctx) {
       reauthBox.replaceChildren(el('form', { class: 'stack-tight', novalidate: true, onsubmit: async (e) => {
         e.preventDefault();
         if (!password.value) return show(error, T.wrongPassword);
-        confirm.disabled = true;
+        setBusy(confirm, true, BUSY_LABELS.checking);
         let options;
         try {
           options = withCaptcha({}, await captchaToken(reauthBox));
         } catch (err) {
-          confirm.disabled = false;
+          setBusy(confirm, false);
           if (err instanceof CaptchaBlocked) return show(error, ACCOUNT_TEXTS.captchaBlocked);
           throw err;
         }
         const db = await getClient();
         const { data, error: signInError } = await db.auth.signInWithPassword({ email: ctx.user.email, password: password.value, options });
-        confirm.disabled = false;
+        setBusy(confirm, false);
         if (signInError) return show(error, signInError.code === 'invalid_credentials' ? T.wrongPassword : ACCOUNT_TEXTS.generic);
         ctx.user = data.user ?? ctx.user;
         reauthBox.hidden = true;
@@ -92,10 +95,10 @@ export function privacySection(ctx) {
   const downloadButton = el('button', { type: 'button', class: 'btn btn-secondary btn-sm', id: 'download-data' }, T.download);
   async function download() {
     show(downloadError, '');
-    downloadButton.disabled = true;
+    setBusy(downloadButton, true, BUSY_LABELS.downloading);
     const db = await getClient();
     const { data, error } = await db.rpc('export_my_data');
-    downloadButton.disabled = false;
+    setBusy(downloadButton, false);
     if (error || !data) return show(downloadError, T.downloadFailed); // UC-035 E1
     if (!data.ok && data.reason === 'reauth') return askReauth('download', download);
     if (!data.ok) return show(downloadError, T.downloadFailed);
@@ -126,9 +129,10 @@ export function privacySection(ctx) {
 
   async function deleteAccount() {
     show(deleteError, '');
-    deleteButton.disabled = true;
+    setBusy(deleteButton, true, BUSY_LABELS.deleting);
     const db = await getClient();
     const { data, error } = await db.functions.invoke('delete-account', { method: 'POST' });
+    setBusy(deleteButton, false);
     deleteButton.disabled = !understand.checked;
     if (error) {
       const status = error.context?.status;

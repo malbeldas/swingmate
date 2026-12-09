@@ -709,6 +709,8 @@ body > .site-footer { flex: none; }
 
 .loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-3); min-height: 40vh; color: var(--muted); font-size: var(--t-small); text-align: center; animation: appear 0.2s ease-out 0.25s both; }
 .spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--navy); animation: spin 0.8s linear infinite; }
+.spinner-sm { width: 16px; height: 16px; border-width: 2px; flex: none; }
+.inline-loading { display: flex; align-items: center; gap: var(--s-2); margin: 0; animation: appear 0.2s ease-out 0.15s both; }
 .sk { display: block; border-radius: var(--r-sm); background: var(--sand); animation: placeholder 1.4s ease-in-out infinite; }
 .sk-line { height: 14px; width: 100%; }
 .sk-short { width: 40%; }
@@ -723,11 +725,17 @@ body > .site-footer { flex: none; }
   .skeleton-result { grid-template-columns: 240px minmax(0, 1fr); gap: var(--s-5); }
   .sk-gallery { aspect-ratio: auto; height: 492px; }
 }
+/* Button waiting for the server (app/ui/busy.js): a spinner in the button's own colour before its
+   words, full colour (not the faded disabled look) and a busy cursor, so a tap never looks lost.
+   Any button or label-as-button with aria-busy="true" gets it, whatever its style. */
+button[aria-busy="true"], label[aria-busy="true"] { cursor: progress; }
+button[aria-busy="true"]:disabled { opacity: 1; cursor: progress; }
+button[aria-busy="true"]::before, label[aria-busy="true"]::before { content: ''; display: inline-block; flex: none; width: 1em; height: 1em; margin-inline-end: 0.5em; vertical-align: -0.15em; box-sizing: border-box; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin 0.7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
 @keyframes placeholder { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) {
-  .spinner { animation-duration: 2.4s; }
+  .spinner, button[aria-busy="true"]::before, label[aria-busy="true"]::before { animation-duration: 2.4s; }
   .sk, .hero-photo.is-loading { animation: none; }
 }
 

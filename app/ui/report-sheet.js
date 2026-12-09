@@ -4,6 +4,7 @@
 import { getClient } from '../db.js';
 import { el } from './dom.js';
 import { REPORT_DETAILS_MAX, REPORT_REASONS, REPORT_TEXTS, reportErrorText, reportIssue } from '../../core/moderation.js';
+import { BUSY_LABELS, setBusy } from './busy.js';
 
 let dialog;
 
@@ -59,8 +60,7 @@ export function openReportSheet({ targetType, targetId, blockName = null, onDone
       error.hidden = false;
       return;
     }
-    submit.disabled = true;
-    submit.textContent = REPORT_TEXTS.sending;
+    setBusy(submit, true, REPORT_TEXTS.sending);
     const db = await getClient();
     const { error: dbError } = await db.from('reports')
       .insert({ target_type: targetType, target_id: targetId, reason: report.reason, details: details.value.trim() || null });
@@ -69,8 +69,7 @@ export function openReportSheet({ targetType, targetId, blockName = null, onDone
     if (dbError) {
       error.textContent = reportErrorText(dbError);
       error.hidden = false;
-      submit.disabled = false;
-      submit.textContent = REPORT_TEXTS.send;
+      setBusy(submit, false);
       return;
     }
     thanks(() => onDone({ blocked }));
@@ -92,12 +91,12 @@ export function openBlockSheet({ conversationId, name, onDone = () => {} }) {
   const error = el('p', { class: 'form-error', role: 'alert', hidden: true });
   const confirm = el('button', { type: 'button', class: 'btn btn-danger btn-block', id: 'confirm-block' }, REPORT_TEXTS.block);
   confirm.addEventListener('click', async () => {
-    confirm.disabled = true;
+    setBusy(confirm, true, BUSY_LABELS.blocking);
     const { ok } = await setBlock(conversationId, true);
     if (!ok) {
       error.textContent = REPORT_TEXTS.blockFailed;
       error.hidden = false;
-      confirm.disabled = false;
+      setBusy(confirm, false);
       return;
     }
     dialog.close();

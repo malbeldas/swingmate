@@ -11,6 +11,7 @@ import { CaptchaBlocked, captchaToken } from '../captcha.js';
 import { TERMS_VERSION, getOwnProfile, getOwnRoster, profileComplete, saveOwnRoster } from '../session.js';
 import { clearVisitorRoster, readVisitorRoster } from '../visitor-roster.js';
 import { OAUTH_RETURN_KEY, sessionToast, swapState } from './session-change.js';
+import { BUSY_LABELS, setBusy as markBusy } from './busy.js';
 import { rosterWithArticle } from '../../core/roster.js';
 import { formatDay } from '../../core/dates.js';
 import { attachSuburbList, resolveSuburb } from '../suburbs.js';
@@ -66,7 +67,7 @@ const PROVIDERS = {
 function providerButtons(verb) {
   return state.providers.filter((id) => PROVIDERS[id]).map((id) => el(
     'button',
-    { type: 'button', class: 'btn btn-secondary btn-block', 'data-provider': id, onclick: () => withProvider(id) },
+    { type: 'button', class: 'btn btn-secondary btn-block', 'data-provider': id, onclick: (e) => withProvider(id, e.currentTarget) },
     el('span', { class: `${id === 'google' ? 'g' : 'f'}-mark`, 'aria-hidden': 'true' }, PROVIDERS[id].mark),
     `${verb} with ${PROVIDERS[id].name}`,
   ));
@@ -77,8 +78,11 @@ function go(step, patch = {}) {
   render();
 }
 
-function setBusy(busy) {
+// While a step waits for Supabase nothing in the sheet takes a second tap, and the button that was
+// pressed (the step's submit button unless another is given) shows a spinner and what is happening.
+function setBusy(busy, label, button = dialog.querySelector('.sheet-body form button[type=submit]')) {
   for (const control of dialog.querySelectorAll('button, input')) control.disabled = busy;
+  if (busy) markBusy(button, true, label);
 }
 
 // INT-004: a fresh Turnstile token for one auth call, as the options supabase-js takes. Returns
@@ -274,8 +278,10 @@ function trackSignupStarted(method) {
   if (state.source) trackEvent('signup_started', { method, source: state.source });
 }
 
-async function withProvider(provider) {
+async function withProvider(provider, button) {
   trackSignupStarted(provider);
+  // Leaving for Google or Facebook takes a moment; the button says so until the page changes.
+  setBusy(true, BUSY_LABELS.opening(PROVIDERS[provider].name), button);
   const db = await getClient();
   // Remembers only that a sign-in is on its way, to greet the person when they come back.
   try { sessionStorage.setItem(OAUTH_RETURN_KEY, '1'); } catch { /* private mode */ }
@@ -289,7 +295,7 @@ async function signUpWithEmail(emailValue, password) {
   const issues = signupIssues({ email, password });
   if (issues.length) return go('signup', { email, error: TEXTS[issues[0]] });
   trackSignupStarted('email');
-  setBusy(true);
+  setBusy(true, BUSY_LABELS.signUp);
   const options = await authOptions('signup', { email }, { emailRedirectTo: location.href });
   if (!options) return;
   const db = await getClient();
@@ -300,14 +306,15 @@ async function signUpWithEmail(emailValue, password) {
 
 async function verifyCode(token) {
   if (cleanCode(token).length !== 6) return go('verify', { error: TEXTS.codeInvalid });
-  setBusy(true);
+  setBusy(true, BUSY_LABELS.verify);
   const db = await getClient();
   const { data, error } = await db.auth.verifyOtp({ email: state.email, token: cleanCode(token), type: 'signup' });
   if (error) return go('verify', { error: authErrorText(error) });
   await afterSignIn(data.user);
 }
 
-async function resendCode() {
+async function resendCode(e) {
+  setBusy(true, BUSY_LABELS.resend, e?.currentTarget);
   const options = await authOptions('verify', {}, {});
   if (!options) return;
   const db = await getClient();
@@ -318,7 +325,7 @@ async function resendCode() {
 async function logInWithEmail(emailValue, password) {
   const email = emailValue.trim();
   if (!email || !password) return go('login', { email, error: TEXTS.credentials });
-  setBusy(true);
+  setBusy(true, BUSY_LABELS.logIn);
   const options = await authOptions('login', { email }, {});
   if (!options) return;
   const db = await getClient();
@@ -336,7 +343,7 @@ async function logInWithEmail(emailValue, password) {
 async function sendResetLink(emailValue) {
   const email = emailValue.trim();
   if (!isEmail(email)) return go('forgot', { email, error: TEXTS.emailInvalid });
-  setBusy(true);
+  setBusy(true, BUSY_LABELS.sendLink);
   const options = await authOptions('forgot', { email }, {});
   if (!options) return;
   const db = await getClient();
@@ -350,7 +357,7 @@ async function sendResetLink(emailValue) {
 
 async function saveNewPassword(password) {
   if (password.length < PASSWORD_MIN) return go('newPassword', { error: TEXTS.passwordShort });
-  setBusy(true);
+  setBusy(true, BUSY_LABELS.saving);
   const db = await getClient();
   const { data, error } = await db.auth.updateUser({ password });
   if (error) return go('newPassword', { error: authErrorText(error) });
@@ -369,11 +376,12 @@ async function afterSignIn(user) {
 async function saveProfile(name, suburbLabel, termsAccepted) {
   state.name = name;
   state.suburbLabel = suburbLabel;
+  // The suburb lookup can take a moment on a slow line: the button waits with it.
+  setBusy(true, BUSY_LABELS.saving);
   const baseSuburbId = await resolveSuburb(suburbLabel, state.suburbs);
   const issues = profileIssues({ displayName: name, baseSuburbId });
   if (issues.length) return go('profile', { error: PROFILE_TEXTS[issues[0]] });
   if (!termsAccepted) return go('profile', { error: TEXTS.termsRequired });
-  setBusy(true);
   const db = await getClient();
   const { isSeeking, isHosting } = intentFlags(state.intent);
   const values = {
@@ -406,8 +414,8 @@ async function complete(user) {
   finish(user);
 }
 
-async function saveVisitorRoster() {
-  setBusy(true);
+async function saveVisitorRoster(e) {
+  setBusy(true, BUSY_LABELS.saving, e?.currentTarget);
   const { error } = await saveOwnRoster(state.user.id, state.visitorRoster);
   if (error) return go('roster', { error: TEXTS.generic });
   clearVisitorRoster();
@@ -433,6 +441,9 @@ function build() {
     el('div', { class: 'sheet-body stack' }));
   // A click on the backdrop closes the sheet.
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  // Back from Google or Facebook without signing in, the page can come back from the browser's
+  // cache with its button still waiting: draw the step again so it can be pressed.
+  window.addEventListener('pageshow', (e) => { if (e.persisted && dialog.open) go(state.step); });
   document.body.append(dialog);
 }
 
