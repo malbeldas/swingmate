@@ -1,6 +1,7 @@
 // List your place (#13, UC-020) against the local Supabase and supabase/seed.sql. The seed host has
 // a verified mobile (SEED_HOST); a new member doesn't, which is how AC-020-1 is seen.
 import { test, expect } from '@playwright/test';
+import { calendar, datesOf, openDates, tapDay } from './date-range-helpers.js';
 import { PASSWORD, SEED_HOST, authPost, createMember, local, requireLocalSupabase, sheet, uniqueEmail } from './auth-helpers.js';
 
 test.beforeAll(requireLocalSupabase);
@@ -193,6 +194,20 @@ test('UC-020 AC-020-1 AC-020-2 AC-020-8 the host publishes, photos lose their EX
   await page.locator('.wizard-progress').getByRole('button', { name: 'Photos' }).click();
   await expect(page.locator('#step-label')).toHaveText('List your place · Step 3 of 5');
   await expect(page.locator('.wizard-progress').getByRole('button', { name: 'Nights' })).toBeEnabled();
+
+  // "Set dates": one calendar per range, first and last night in one go; the same day twice is one night.
+  await page.locator('.wizard-progress').getByRole('button', { name: 'Nights' }).click();
+  await page.getByRole('button', { name: 'Set dates' }).click();
+  await page.getByRole('button', { name: '+ Add dates' }).click();
+  const range = page.locator('#ranges .range-row').first();
+  const night5 = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Perth' }).format(new Date(Date.now() + 5 * 86400000));
+  await openDates(range);
+  await tapDay(page, night5);
+  await expect(calendar(page).locator('#range-hint')).toContainText('the same day for one night');
+  await tapDay(page, night5);
+  await expect(calendar(page)).toBeHidden();
+  await expect(range.locator('.date-range-btn')).toContainText('1 night');
+  expect(await datesOf(range)).toEqual({ start: night5, end: night5 });
 
   // Leave the seed host's count as it was (BR-LST-007): delete the test listing.
   const session = await (await authPost(request, 'token?grant_type=password', { email: SEED_HOST.email, password: SEED_HOST.password })).json();

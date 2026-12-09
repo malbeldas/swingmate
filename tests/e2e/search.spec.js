@@ -1,6 +1,7 @@
 // UC-001 against the local Supabase and the example listings in supabase/seed.sql (local and CI
 // only, BR-TRU-006). Needs `supabase start` and `npm run local:config`, which CI runs first.
 import { test, expect } from '@playwright/test';
+import { calendar, openDates, pickDates, tapDay } from './date-range-helpers.js';
 import { requireLocalSupabase } from './auth-helpers.js';
 
 test.beforeAll(requireLocalSupabase);
@@ -116,17 +117,31 @@ test('UC-001 E1 and E2 an unknown place or bad dates do not search', async ({ pa
   expect(new URL(page.url()).search).toBe('');
 
   await page.getByLabel('Location').fill('Baldivis, WA');
-  await page.getByLabel('From', { exact: true }).fill(perthDay(10));
-  await page.getByLabel('To', { exact: true }).fill(perthDay(5));
-  await page.getByRole('button', { name: 'Search homes' }).click();
-  await expect(page.getByText('Check-out is after check-in')).toBeVisible();
+  // UC-001 E2: one calendar for both dates, so check-out can't land before check-in: a day before
+  // the check-in starts again, and Done waits for the check-out.
+  const form = page.locator('#search-form');
+  await openDates(form);
+  await expect(calendar(page).locator(`.range-day[data-date="${perthDay(-1)}"]`)).toHaveAttribute('aria-disabled', 'true');
+  await tapDay(page, perthDay(10));
+  await tapDay(page, perthDay(5));
+  await expect(calendar(page)).toBeVisible();
+  await expect(calendar(page).locator('#range-hint')).toHaveText('Now tap your check-out day');
+  await expect(calendar(page).locator('#range-done')).toBeDisabled();
+  await tapDay(page, perthDay(12));
+  await expect(calendar(page)).toBeHidden();
+  await expect(form.locator('.date-range-btn')).toContainText('7 nights');
   await expect(heading).toHaveText('Homes around Perth, WA');
   expect(new URL(page.url()).search).toBe('');
 
-  await page.getByLabel('To', { exact: true }).fill(perthDay(12));
   await page.getByRole('button', { name: 'Search homes' }).click();
   await expect(page.locator('#results-heading')).toBeVisible();
-  await expect(page).toHaveURL(new RegExp(`place=${BALDIVIS}&radius=15&in=${perthDay(10)}&out=${perthDay(12)}`));
+  await expect(page).toHaveURL(new RegExp(`place=${BALDIVIS}&radius=15&in=${perthDay(5)}&out=${perthDay(12)}`));
+});
+
+test('UC-001 E2 dates that came in the link wrong mark the field and explain the rule', async ({ page }) => {
+  await page.goto(`/search.html?place=${BALDIVIS}&in=${perthDay(10)}&out=${perthDay(5)}`);
+  await expect(page.getByText('Check-out is after check-in')).toBeVisible();
+  await expect(page.locator('#search-form .date-range-btn')).toHaveAttribute('aria-invalid', 'true');
 });
 
 test('UC-001 E3 a server error offers to try again and keeps the search', async ({ page }) => {
@@ -283,10 +298,9 @@ test('"Search homes" calls for attention while the bar has changes not searched 
   await expect(cards(page).first()).toBeVisible();
   const submit = page.locator('#search-submit');
   await expect(submit).not.toHaveClass(/btn-cta/);
-  await page.locator('#search-form [name=checkIn]').fill(perthDay(7));
+  await pickDates(page.locator('#search-form'), perthDay(7), perthDay(21));
   await expect(submit).toHaveClass(/btn-cta/);
   await expect(submit).toHaveCSS('animation-name', 'cta-ring');
-  await page.locator('#search-form [name=checkOut]').fill(perthDay(21));
   await submit.click();
   await expect(submit).not.toHaveClass(/btn-cta/);
 });

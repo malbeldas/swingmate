@@ -7,6 +7,7 @@ import { initEvents, trackEvent } from '../events.js';
 import { getClient } from '../db.js';
 import { startTour } from '../ui/tour.js';
 import { el } from '../ui/dom.js';
+import { attachDateRange, dateRangeMarkup } from '../ui/date-range.js';
 import { initAccountMenu } from '../ui/account-menu.js';
 import { readHostPrice } from '../host-price.js';
 import { openAuthSheet } from '../ui/auth-sheet.js';
@@ -394,19 +395,19 @@ function rangesEditor(onChange) {
     const ranges = l.ranges ?? [];
     box.replaceChildren(
       ranges.map((r, i) => {
-        const from = el('input', { type: 'date', name: `range-from-${i}`, min: today(), value: r.startNight ?? '' });
-        // The last night is what people pick; the base stores the day after (end_exclusive).
-        const to = el('input', { type: 'date', name: `range-to-${i}`, min: r.startNight || today(), value: r.endExclusive ? addDays(r.endExclusive, -1) : '' });
-        const update = () => {
-          l.ranges[i] = { startNight: from.value || null, endExclusive: to.value ? addDays(to.value, 1) : null };
-          to.min = from.value || today();
-          onChange();
-        };
-        from.addEventListener('change', update);
-        to.addEventListener('change', update);
+        // One calendar per range (Maxi, 9 Dec 2026): first and last night in one go. The last night is
+        // what people pick; the base stores the day after (end_exclusive).
+        const field = dateRangeMarkup({ id: `range-${i}`, label: `Dates ${i + 1}`, names: [`range-from-${i}`, `range-to-${i}`],
+          values: [r.startNight ?? '', r.endExclusive ? addDays(r.endExclusive, -1) : ''], empty: 'Pick the nights' });
+        attachDateRange(field, {
+          mode: 'nights', title: `Free nights, dates ${i + 1}`, labels: { start: 'First night', end: 'Last night' }, min: today(), empty: 'Pick the nights',
+          onChange: ({ start, end }) => {
+            l.ranges[i] = { startNight: start || null, endExclusive: end ? addDays(end, 1) : null };
+            onChange();
+          },
+        });
         return el('div', { class: 'range-row' },
-          el('label', { class: 'field' }, 'First night', from),
-          el('label', { class: 'field' }, 'Last night', to),
+          field,
           el('button', { type: 'button', class: 'btn-text', 'aria-label': `Remove dates ${i + 1}`, onclick: () => { l.ranges = ranges.filter((_, j) => j !== i); draw(); onChange(); } }, 'Remove'));
       }),
       el('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: () => { l.ranges = [...ranges, { startNight: null, endExclusive: null }]; draw(); } }, '+ Add dates'));

@@ -2,6 +2,7 @@
 // the newest homes around Perth. Runs against the local Supabase and supabase/seed.sql (local and
 // CI only, BR-TRU-006). Needs `supabase start` and `npm run local:config`, which CI runs first.
 import { test, expect } from '@playwright/test';
+import { calendar, openDates, pickDates, tapDay } from './date-range-helpers.js';
 import { PASSWORD, createMember, requireLocalSupabase, sheet, uniqueEmail } from './auth-helpers.js';
 
 test.beforeAll(requireLocalSupabase);
@@ -29,26 +30,29 @@ test('AC-001-1 searching from the home opens the results with the place and date
   const form = page.locator('#home-search');
   await expect(form).toBeVisible();
   await form.getByLabel('Location').fill('Baldivis, WA');
-  await form.getByLabel('From', { exact: true }).fill(perthDay(7));
-  await form.getByLabel('To', { exact: true }).fill(perthDay(21));
+  await pickDates(form, perthDay(7), perthDay(21));
+  await expect(form.locator('.date-range-btn')).toContainText('14 nights');
   await form.getByRole('button', { name: 'Search homes' }).click();
   // The results page adds the radius it chose (search.js) once it loads, so it may or may not be there yet.
   await expect(page).toHaveURL(new RegExp(`search\\.html\\?place=${BALDIVIS}(&radius=\\d+)?&in=${perthDay(7)}&out=${perthDay(21)}`));
   await expect(page.locator('#results-heading')).toHaveText(/near Baldivis, WA/);
 });
 
-test('UC-001 E1 E2 the home search asks for a place and for dates in order', async ({ page }) => {
+test('UC-001 E1 E2 the home search asks for a place, and its calendar keeps check-out after check-in', async ({ page }) => {
   await page.goto('/');
   const form = page.locator('#home-search');
   await form.getByRole('button', { name: 'Search homes' }).click();
   await expect(page.locator('#home-place-error')).toBeVisible();
   await expect(page).toHaveURL(/\/(index\.html)?$/);
   await form.getByLabel('Location').fill('Baldivis, WA');
-  await form.getByLabel('From', { exact: true }).fill(perthDay(10));
-  await form.getByLabel('To', { exact: true }).fill(perthDay(5));
-  await form.getByRole('button', { name: 'Search homes' }).click();
-  await expect(page.locator('#home-place-error')).toBeHidden();
-  await expect(page.locator('#home-dates-error')).toBeVisible();
+  await openDates(form);
+  await tapDay(page, perthDay(10));
+  await tapDay(page, perthDay(5)); // before the check-in: starts again instead of a wrong range
+  await expect(calendar(page).locator('#range-done')).toBeDisabled();
+  // Closing with only one day keeps the field as it was: no dates.
+  await page.keyboard.press('Escape');
+  await expect(calendar(page)).toBeHidden();
+  await expect(form.locator('.date-range-btn')).toContainText('Add dates');
   await expect(page).toHaveURL(/\/(index\.html)?$/);
 });
 
