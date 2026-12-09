@@ -263,6 +263,8 @@ const STEPS = {
 
 function render() {
   const body = dialog.querySelector('.sheet-body');
+  // setBusy disables the × too; every new step (also after an error) gives it back.
+  dialog.querySelector('.sheet-head .icon-btn').disabled = false;
   dialog.querySelector('.sheet-step').textContent = STEP_LABELS[state.step];
   body.replaceChildren(...STEPS[state.step]().filter(Boolean));
   const first = body.querySelector('input:not([type=checkbox]), button');
@@ -282,11 +284,16 @@ async function withProvider(provider, button) {
   trackSignupStarted(provider);
   // Leaving for Google or Facebook takes a moment; the button says so until the page changes.
   setBusy(true, BUSY_LABELS.opening(PROVIDERS[provider].name), button);
-  const db = await getClient();
-  // Remembers only that a sign-in is on its way, to greet the person when they come back.
-  try { sessionStorage.setItem(OAUTH_RETURN_KEY, '1'); } catch { /* private mode */ }
-  // INT-001, INT-007: back to this same page, so the person keeps their place (AC-030-3).
-  const { error } = await db.auth.signInWithOAuth({ provider, options: { redirectTo: location.href } });
+  let error;
+  try {
+    const db = await getClient();
+    // Remembers only that a sign-in is on its way, to greet the person when they come back.
+    try { sessionStorage.setItem(OAUTH_RETURN_KEY, '1'); } catch { /* private mode */ }
+    // INT-001, INT-007: back to this same page, so the person keeps their place (AC-030-3).
+    ({ error } = await db.auth.signInWithOAuth({ provider, options: { redirectTo: location.href } }));
+  } catch (err) {
+    error = err;
+  }
   if (error) go(state.step, { error: provider === 'google' ? TEXTS.googleDown : TEXTS.facebookDown });
 }
 
@@ -315,11 +322,16 @@ async function verifyCode(token) {
 
 async function resendCode(e) {
   setBusy(true, BUSY_LABELS.resend, e?.currentTarget);
-  const options = await authOptions('verify', {}, {});
-  if (!options) return;
-  const db = await getClient();
-  const { error } = await db.auth.resend({ type: 'signup', email: state.email, options });
-  go('verify', { resent: !error, error: error ? authErrorText(error) : '' });
+  try {
+    const options = await authOptions('verify', {}, {});
+    if (!options) return;
+    const db = await getClient();
+    const { error } = await db.auth.resend({ type: 'signup', email: state.email, options });
+    go('verify', { resent: !error, error: error ? authErrorText(error) : '' });
+  } catch {
+    // No connection: the step comes back with the error instead of a button that keeps spinning.
+    go('verify', { resent: false, error: TEXTS.generic });
+  }
 }
 
 async function logInWithEmail(emailValue, password) {

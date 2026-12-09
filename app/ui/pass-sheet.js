@@ -47,7 +47,7 @@ export function openPassSheet({ status, listingId }) {
     location.assign(data.url);
   });
   // Back from Stripe without paying, the page can return from the browser's cache mid-wait.
-  window.addEventListener('pageshow', (e) => { if (e.persisted) setBusy(go, false); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) setBusy(go, false); }, { once: true });
 
   dialog.querySelector('.sheet-body').replaceChildren(
     el('h2', { id: 'pass-title', tabindex: '-1' }, PASS_TEXTS.offerTitle(status.pass_days)),

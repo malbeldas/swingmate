@@ -51,6 +51,8 @@ export function privacySection(ctx) {
         el('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: async (e) => {
           const button = e.currentTarget;
           setBusy(button, true, BUSY_LABELS.opening(method === 'facebook' ? 'Facebook' : 'Google'));
+          // Back with the browser's Back button without signing in: the page can return from cache.
+          window.addEventListener('pageshow', (ev) => { if (ev.persisted) setBusy(button, false); }, { once: true });
           savePending(action);
           const db = await getClient();
           const redirectTo = new URL('account.html#privacy', location.href).href;
