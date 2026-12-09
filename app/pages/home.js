@@ -7,6 +7,7 @@ import { initAnalytics, track } from '../analytics.js';
 import { initAccountMenu } from '../ui/account-menu.js';
 import { getClient } from '../db.js';
 import { el } from '../ui/dom.js';
+import { attachDateRange } from '../ui/date-range.js';
 import { startTour } from '../ui/tour.js';
 import { playCells, reveal } from '../ui/motion.js';
 import { swingRows } from '../ui/swing-demo.js';
@@ -43,10 +44,8 @@ const FEATURED_COUNT = 6;
 function initSearch(today) {
   const form = document.getElementById('home-search');
   const known = attachSuburbList(form.place, document.getElementById('home-place-list'));
-  form.checkIn.min = today;
-  form.checkIn.max = addDays(today, 365);
-  form.checkOut.min = addDays(today, 1);
-  form.checkIn.addEventListener('change', () => { if (form.checkIn.value) form.checkOut.min = addDays(form.checkIn.value, 1); });
+  // One calendar for check-in and check-out (Maxi, 9 Dec 2026). The start can be up to 12 months ahead (BR-SRC-001).
+  const dates = attachDateRange(document.getElementById('home-dates'), { title: 'Your dates', min: today, max: addDays(today, 365) });
   const show = (id, text) => { const box = document.getElementById(id); box.textContent = text; box.hidden = !text; };
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -56,6 +55,7 @@ function initSearch(today) {
     const issues = searchIssues({ placeId, checkIn, checkOut }, today);
     form.place.setAttribute('aria-invalid', String(issues.includes('place')));
     show('home-place-error', issues.includes('place') ? TEXTS.chooseLocation : '');
+    dates.setInvalid(issues.includes('checkIn') || issues.includes('checkOut'));
     show('home-dates-error', issues.includes('checkIn') ? TEXTS.checkIn : issues.includes('checkOut') ? TEXTS.checkOut : '');
     if (issues.length) return; // UC-001 E1/E2
     location.href = `search.html?${searchParamsFor({ placeId, checkIn, checkOut })}`;

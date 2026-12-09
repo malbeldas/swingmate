@@ -3,6 +3,7 @@
 // reload stands in for. Map tiles come from tests/e2e/fixtures (INT-005).
 import { test, expect } from '@playwright/test';
 import { PASSWORD, codeFor, createMember, local, requireLocalSupabase, sheet, uniqueEmail } from './auth-helpers.js';
+import { datesOf, pickDates } from './date-range-helpers.js';
 
 test.beforeAll(requireLocalSupabase);
 
@@ -42,8 +43,8 @@ async function conversationsOf(request, session) {
 test('UC-004 the box brings the dates of the search and the host name', async ({ page }) => {
   await page.goto(`/listing.html?id=${ALWAYS_FREE}&place=50054&in=${IN}&out=${OUT}`);
   await expect(box(page).getByRole('heading', { name: 'Message Seed Host' })).toBeVisible();
-  await expect(box(page).getByLabel('Move in')).toHaveValue(IN);
-  await expect(box(page).getByLabel('Move out')).toHaveValue(OUT);
+  expect(await datesOf(box(page))).toEqual({ start: IN, end: OUT });
+  await expect(box(page).getByRole('button', { name: /Your dates/ })).toContainText('14 nights');
   await expect(box(page)).toContainText('You’ll sign up or log in when you press Send. Your message stays saved.');
   await expect(page.locator('#message-conflict')).toBeHidden();
 });
@@ -53,7 +54,7 @@ test('AC-004-4 dates with a taken night show the warning and still let the perso
   await expect(page.locator('#message-conflict')).toHaveText('1 of these nights isn’t available. You can still send it, or change your dates.');
   await expect(box(page).getByRole('button', { name: 'Send message' })).toBeEnabled();
   // Moving the dates past the taken night clears the warning.
-  await box(page).getByLabel('Move in').fill(perthDay(11));
+  await pickDates(box(page), perthDay(11), OUT);
   await expect(page.locator('#message-conflict')).toBeHidden();
 });
 
@@ -62,6 +63,7 @@ test('BR-MSG-002 without dates the box asks for them before anything else', asyn
   await box(page).getByLabel('Message').fill('Hi, is the room free?');
   await box(page).getByRole('button', { name: 'Send message' }).click();
   await expect(page.locator('#message-error')).toHaveText('Add your move-in and move-out dates.');
+  await expect(box(page).locator('.date-range-btn')).toBeFocused();
   await expect(sheet(page)).toHaveCount(0);
 });
 
@@ -94,7 +96,7 @@ test('AC-004-1 AC-004-2 AC-004-3 a visitor writes, signs up with email, complete
   // AC-004-2: the text and the dates are still there, and one tap sends.
   await expect(page.locator('#message-confirm')).toHaveText('You’re signed in. Check your message and press Send.');
   await expect(box(page).getByLabel('Message')).toHaveValue(text);
-  await expect(box(page).getByLabel('Move in')).toHaveValue(IN);
+  expect((await datesOf(box(page))).start).toBe(IN);
   await box(page).getByRole('button', { name: 'Send message' }).click();
   await expect(box(page).getByRole('heading', { name: 'Message sent to Seed Host' })).toBeVisible();
   await expect(box(page)).toContainText(text);
@@ -112,7 +114,7 @@ test('AC-004-2 the draft survives the full page load of coming back from Google'
   const text = 'Hello, could I stay for my next R&R?';
   await page.goto(`/listing.html?id=${ALWAYS_FREE}&in=${IN}&out=${OUT}`);
   await box(page).getByLabel('Message').fill(text);
-  await box(page).getByLabel('Move out').fill(perthDay(14));
+  await pickDates(box(page), IN, perthDay(14));
   await box(page).getByRole('button', { name: 'Send message' }).click();
   await expect(sheet(page).getByRole('button', { name: 'Continue with Google' })).toBeVisible();
 
@@ -120,7 +122,7 @@ test('AC-004-2 the draft survives the full page load of coming back from Google'
   expect(page.url()).not.toContain('Hello');
   await page.reload();
   await expect(box(page).getByLabel('Message')).toHaveValue(text);
-  await expect(box(page).getByLabel('Move out')).toHaveValue(perthDay(14));
+  expect((await datesOf(box(page))).end).toBe(perthDay(14));
 
   await logInFromHeader(page, email);
   await expect(page.locator('#message-confirm')).toBeVisible();

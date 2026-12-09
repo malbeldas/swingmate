@@ -5,6 +5,7 @@ import { getClient } from '../db.js';
 import { initEvents, trackEvent } from '../events.js';
 import { el, emptyState as statePanel, skeletonResults } from '../ui/dom.js';
 import { startTour } from '../ui/tour.js';
+import { attachDateRange } from '../ui/date-range.js';
 import { initAccountMenu } from '../ui/account-menu.js';
 import { openRosterPicker } from '../ui/roster-picker.js';
 import { loadSaved, saveButton } from '../ui/save-button.js';
@@ -24,6 +25,8 @@ const FIRST_VISIT_KEY = 'swingmate.firstVisitDone'; // AC-002-5: a flag, no pers
 const DEFAULT_ZONE = 'Australia/Perth'; // BR-AVL-005 until a place is chosen
 
 const form = document.getElementById('search-form');
+// One calendar for check-in and check-out (Maxi, 9 Dec 2026); limits set in init().
+const dates = attachDateRange(document.getElementById('search-dates'), { title: 'Your dates' });
 const results = document.getElementById('results');
 const filtersBox = document.getElementById('filters');
 const known = attachSuburbList(form.place, document.getElementById('place-list'));
@@ -140,8 +143,7 @@ async function submit(e) {
   const checkOut = form.checkOut.value || null;
   const issues = searchIssues({ placeId, checkIn, checkOut }, today());
   form.place.setAttribute('aria-invalid', String(issues.includes('place')));
-  form.checkIn.setAttribute('aria-invalid', String(issues.includes('checkIn')));
-  form.checkOut.setAttribute('aria-invalid', String(issues.includes('checkOut')));
+  dates.setInvalid(issues.includes('checkIn') || issues.includes('checkOut'));
   showError('place-error', issues.includes('place') ? TEXTS.chooseLocation : '');
   showError('dates-error', issues.includes('checkIn') ? TEXTS.checkIn : issues.includes('checkOut') ? TEXTS.checkOut : '');
   if (issues.length) return; // UC-001 E1/E2: no search
@@ -395,17 +397,15 @@ async function init() {
   renderRosterButton();
 
   const t = today();
-  form.checkIn.min = t;
-  form.checkIn.max = addDays(t, 365);
-  form.checkOut.min = addDays(t, 1);
-  form.checkIn.addEventListener('change', () => { if (form.checkIn.value) form.checkOut.min = addDays(form.checkIn.value, 1); });
+  // BR-SRC-001: check-in from today up to 12 months ahead.
+  dates.setLimits({ min: t, max: addDays(t, 365) });
   form.addEventListener('submit', submit);
   // "Search homes" calls for attention while the bar has changes not searched yet (Maxi, 2 Dec 2026).
   const dirty = (e) => { if (e.target !== form.radius) document.getElementById('search-submit').classList.add('btn-cta'); };
   form.addEventListener('input', dirty);
   form.addEventListener('change', dirty);
   form.radius.addEventListener('change', () => { if (state.place) submit(); });
-  document.getElementById('clear-dates').addEventListener('click', () => { form.checkIn.value = ''; form.checkOut.value = ''; submit(); });
+  document.getElementById('clear-dates').addEventListener('click', () => { dates.set('', ''); submit(); });
   const pickRoster = () => openRosterPicker({ roster: state.roster, today: today(), onSave: storeRoster });
   document.getElementById('roster-btn').addEventListener('click', pickRoster);
   filtersBox.addEventListener('change', readFilters);
@@ -424,8 +424,7 @@ async function init() {
   form.place.value = state.place.label;
   known.set(state.place.label, state.place.id);
   if (params.checkIn && params.checkOut) {
-    form.checkIn.value = params.checkIn;
-    form.checkOut.value = params.checkOut;
+    dates.set(params.checkIn, params.checkOut);
   }
   await submit();
   startFirstVisit(pickRoster);

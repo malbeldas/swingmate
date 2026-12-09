@@ -36,16 +36,16 @@
           <datalist id="place-list"></datalist>
           <span class="form-error" id="place-error" role="alert" hidden></span>
         </div>
-        <label class="field">Radius
+        <label class="field search-radius">Radius
           <select name="radius" id="radius"></select>
         </label>
-        <label class="field">From
-          <input type="date" name="checkIn" aria-describedby="dates-error">
-        </label>
-        <label class="field">To
-          <input type="date" name="checkOut" aria-describedby="dates-error">
-        </label>
-        <div class="field">My roster
+        <!-- One field, one calendar: check-in and check-out in one go (app/ui/date-range.js). -->
+        <div class="field date-range" id="search-dates">
+          <span class="date-range-label" id="search-dates-label">Dates</span>
+          <button type="button" class="date-range-btn is-empty" aria-haspopup="dialog" aria-labelledby="search-dates-label search-dates-value" aria-describedby="dates-error"><span class="date-range-value" id="search-dates-value">Add dates</span></button>
+          <input type="hidden" name="checkIn"><input type="hidden" name="checkOut">
+        </div>
+        <div class="field search-roster-field">My roster
           <button type="button" class="btn btn-secondary btn-sm roster-btn" id="roster-btn"><span id="roster-summary">Add my roster</span></button>
         </div>
         <div class="search-actions">

@@ -5,6 +5,7 @@ import { beforeYouAgree } from '../ui/before-you-agree.js';
 import { initEvents, trackEvent } from '../events.js';
 import { getClient } from '../db.js';
 import { el } from '../ui/dom.js';
+import { attachDateRange, dateRangeMarkup } from '../ui/date-range.js';
 import { initAccountMenu } from '../ui/account-menu.js';
 import { openRosterPicker } from '../ui/roster-picker.js';
 import { about, calendar, gallery, locationSection } from '../ui/listing-detail.js';
@@ -20,7 +21,7 @@ import {
 } from '../session.js';
 import { clearVisitorRoster, readVisitorRoster, writeVisitorRoster } from '../visitor-roster.js';
 import { clearDraft, readDraft, writeDraft } from '../message-draft.js';
-import { mondayOf, todayIn } from '../../core/dates.js';
+import { addDays, mondayOf, todayIn } from '../../core/dates.js';
 import { needFor } from '../../core/fit.js';
 import { TEXTS as LISTING_TEXTS } from '../../core/listing.js';
 import { PHONE_TEXTS } from '../../core/phone.js';
@@ -135,8 +136,8 @@ function messageBox(l) {
   const closed = box.stage === 'closed';
   const sending = box.stage === 'sending';
 
-  const checkIn = el('input', { type: 'date', name: 'checkIn', min: today, value: draft.checkIn, disabled: closed });
-  const checkOut = el('input', { type: 'date', name: 'checkOut', min: draft.checkIn || today, value: draft.checkOut, disabled: closed });
+  // One calendar for move in and move out (Maxi, 9 Dec 2026).
+  const datesField = dateRangeMarkup({ id: 'message-dates', label: 'Your dates', values: [draft.checkIn, draft.checkOut] });
   const conflict = el('p', { class: 'notice warn', id: 'message-conflict', role: 'status' });
   const counter = el('span', { class: 'hint', id: 'message-count' });
   const text = el('textarea', {
@@ -152,8 +153,10 @@ function messageBox(l) {
     conflict.hidden = !c;
     counter.textContent = `${box.draft.text.length.toLocaleString('en-AU')} / ${MESSAGE_MAX.toLocaleString('en-AU')}`;
   };
-  checkIn.addEventListener('change', () => { saveDraft({ checkIn: checkIn.value }); checkOut.min = checkIn.value || today; refresh(); });
-  checkOut.addEventListener('change', () => { saveDraft({ checkOut: checkOut.value }); refresh(); });
+  attachDateRange(datesField, {
+    title: 'Your dates', labels: { start: 'Move in', end: 'Move out' }, min: today, max: addDays(today, 365), disabled: closed,
+    onChange: ({ start, end }) => { saveDraft({ checkIn: start, checkOut: end }); refresh(); },
+  });
   text.addEventListener('input', () => {
     if (!box.draftTracked) {
       box.draftTracked = true;
@@ -166,10 +169,7 @@ function messageBox(l) {
 
   return el('section', { class: 'card stack message-box', id: 'message-box', 'aria-labelledby': 'message-title' },
     el('h2', { id: 'message-title' }, BOX_TEXTS.heading(host)),
-    el('fieldset', { class: 'field plain' }, el('legend', {}, 'Your dates'),
-      el('div', { class: 'date-row' },
-        el('label', { class: 'field' }, 'Move in', checkIn),
-        el('label', { class: 'field' }, 'Move out', checkOut))),
+    datesField,
     conflict,
     el('label', { class: 'field' }, 'Message', text, counter),
     box.notice && el('p', { class: 'notice', id: 'message-pass', role: 'status' }, box.notice,
@@ -202,7 +202,7 @@ async function send() {
   const issues = draftIssues(box.draft, today);
   if (issues.length) {
     box.error = MSG_TEXTS[issues[0]];
-    return renderBox(issues[0] === 'empty' || issues[0] === 'tooLong' ? '#message-text' : 'input[name=checkIn]');
+    return renderBox(issues[0] === 'empty' || issues[0] === 'tooLong' ? '#message-text' : '#message-dates .date-range-btn');
   }
   saveDraft({ pending: true });
   // AC-004-1: without an account, sign up here; the draft waits in the session (AC-004-2).
