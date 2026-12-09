@@ -6,7 +6,7 @@ import { REPHRASE_RULES } from '../../core/text-checks.js';
 import {
   calendarCheckDue, calendarUpdatedText, canPublish, checkPhotoFile, conversationView, exceptionChange, exceptionsToRows, extrasLabels,
   FEATURES, firstIncompleteStep, LISTING_LIMIT, listingFromRow, listingLimitReached, listingPhotoPath, listingToRow,
-  listingView, nextBlockedText, nextPhotoPosition, PERKS, PHOTOS_MAX, PLACE_STATUS_LABELS, placeActions, placeSavedNote, PLACES_TEXTS, placeSummary, publishIssues, publishResultText, rangesToRows, removeQuestion,
+  listingView, nextBlockedText, nextPhotoPosition, PERKS, PHOTOS_MAX, PLACE_STATUS_LABELS, placeActions, placeSavedNote, PLACES_TEXTS, placeSummary, pauseButtonText, pauseResultText, pauseUntilIssue, pauseUntilRange, placeStatusLabel, publishIssues, publishResultText, rangesToRows, removeQuestion,
   resizeDimensions, saveIssues, STEP_TIPS, STEP_TITLES, stepIssues, stepLabel, TEXTS, toggleNight, TOTAL_STEPS, WIZARD_TEXTS,
 } from '../../core/listing.js';
 
@@ -322,7 +322,7 @@ test('SEC-18 photo paths use the listing id and a uuid, positions 0 to 11', () =
 test('AC-022-3 BR-LST-002 what each status lets the host do', () => {
   const on = (s) => Object.entries(placeActions(s)).filter(([, v]) => v).map(([k]) => k).sort();
   assert.deepEqual(on('active'), ['calendar', 'edit', 'fill', 'pause', 'remove']);
-  assert.deepEqual(on('paused'), ['calendar', 'edit', 'fill', 'remove', 'resume']);
+  assert.deepEqual(on('paused'), ['calendar', 'edit', 'fill', 'remove', 'resume', 'returnDate']);
   assert.deepEqual(on('filled'), ['calendar', 'edit', 'reactivate', 'remove']);
   assert.deepEqual(on('draft'), ['finish', 'remove']);
   assert.deepEqual(on('hidden'), [], 'a hidden listing can only be looked at');
@@ -333,6 +333,29 @@ test('UC-022 BR-LST-002 a paused or filled place says everything is saved and co
   assert.match(placeSavedNote('paused'), /Everything is saved: Resume/);
   assert.match(placeSavedNote('filled'), /Everything is saved: Reactivate/);
   for (const s of ['active', 'draft', 'hidden', 'removed']) assert.equal(placeSavedNote(s), null, s);
+});
+
+test('AC-022-4 the return date goes from tomorrow to 84 nights ahead', () => {
+  assert.deepEqual(pauseUntilRange('2026-12-09'), { min: '2026-12-10', max: '2027-03-03' });
+  assert.equal(pauseUntilIssue('', '2026-12-09'), null, 'no date: the host resumes it');
+  assert.equal(pauseUntilIssue(null, '2026-12-09'), null);
+  assert.equal(pauseUntilIssue('2026-12-10', '2026-12-09'), null);
+  assert.equal(pauseUntilIssue('2027-03-03', '2026-12-09'), null);
+  assert.equal(pauseUntilIssue('2026-12-09', '2026-12-09'), PLACES_TEXTS.pauseUntilBad, 'not today');
+  assert.equal(pauseUntilIssue('2027-03-04', '2026-12-09'), PLACES_TEXTS.pauseUntilBad, 'not past 84 nights');
+  assert.equal(pauseUntilIssue('16/12/2026', '2026-12-09'), PLACES_TEXTS.pauseUntilBad);
+});
+
+test('AC-022-4 the pause button, the chip and the note name the return date', () => {
+  assert.equal(pauseButtonText(''), 'Pause');
+  assert.equal(pauseButtonText('2026-12-16'), 'Pause until Wed 16 Dec');
+  assert.equal(placeStatusLabel({ status: 'paused', paused_until: '2026-12-16' }), 'Paused until Wed 16 Dec');
+  assert.equal(placeStatusLabel({ status: 'paused', paused_until: null }), 'Paused');
+  assert.equal(placeStatusLabel({ status: 'active' }), 'Live');
+  assert.equal(placeSavedNote('paused', '2026-12-16'), 'Back in search by itself on Wed 16 Dec. Everything is saved: Resume puts it back now.');
+  assert.equal(pauseResultText({ ok: true }), null);
+  assert.equal(pauseResultText({ ok: false, reason: 'until' }), PLACES_TEXTS.pauseUntilBad);
+  assert.equal(pauseResultText({ ok: false, reason: 'status' }), PLACES_TEXTS.failed);
 });
 
 test('UC-022 A1 deleting warns it starts from scratch and a live listing offers pausing instead', () => {

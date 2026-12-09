@@ -471,6 +471,7 @@ body.has-message-bar .listing-page { padding-bottom: 96px; }
 .place-actions .btn-sm { border: 0; }
 .place-actions .btn-secondary.btn-sm { border: 1.5px solid var(--navy); }
 .place-actions p { width: 100%; margin: 0; }
+.place-actions .pause-until { width: 100%; max-width: 320px; }
 .place-remove { color: var(--danger); }
 .place-calendar:empty { display: none; }
 .place-calendar { width: 100%; max-width: 560px; display: grid; gap: var(--s-3); }

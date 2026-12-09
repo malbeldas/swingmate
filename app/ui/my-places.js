@@ -1,14 +1,15 @@
 // My places (UC-022, #14) in My account: the host's listings with pause, filled, reactivate, delete,
 // and the calendar, where each tapped night is saved at once (AC-022-1). Texts from the prototype's
-// host dashboard. A hidden listing shows its reason and nothing to press (AC-022-3).
+// host dashboard. A hidden listing shows its reason and nothing to press (AC-022-3). Pause asks for
+// an optional return date and the listing comes back by itself that day (UC-022 A3, AC-022-4).
 import { getClient } from '../db.js';
 import { trackEvent } from '../events.js';
 import { el } from './dom.js';
 import { nightPicker } from './night-picker.js';
 import { todayIn } from '../../core/dates.js';
 import {
-  calendarUpdatedText, exceptionChange, listingFromRow, PLACE_STATUS_LABELS, placeActions, placeSavedNote, PLACES_TEXTS,
-  placeSummary, publishResultText, removeQuestion,
+  calendarUpdatedText, exceptionChange, listingFromRow, pauseButtonText, pauseResultText, pauseUntilIssue, pauseUntilRange,
+  placeActions, placeSavedNote, PLACES_TEXTS, placeStatusLabel, placeSummary, publishResultText, removeQuestion,
 } from '../../core/listing.js';
 
 const TZ = 'Australia/Perth'; // BR-AVL-005: the pilot's suburbs are in WA
@@ -73,11 +74,37 @@ export function placesSection(ctx) {
       if (text) return fail(text);
       refresh();
     };
+    // Pause, or change the return date of a paused listing: an optional date, then pause_listing.
+    const askPause = () => {
+      const { min, max } = pauseUntilRange(row.today);
+      const inputId = `pause-until-${row.id}`;
+      const input = el('input', { type: 'date', id: inputId, min, max, value: row.paused_until ?? '' });
+      const go = el('button', { type: 'button', class: 'btn btn-primary btn-sm', 'data-action': 'pause-confirm' }, pauseButtonText(input.value));
+      input.addEventListener('input', () => { go.textContent = pauseButtonText(input.value); error.hidden = true; });
+      go.addEventListener('click', async () => {
+        const issue = pauseUntilIssue(input.value, row.today);
+        if (issue) return fail(issue);
+        const { data, error: rpcError } = await db.rpc('pause_listing', { p_listing_id: row.id, p_until: input.value || null });
+        const text = rpcError ? PLACES_TEXTS.failed : pauseResultText(data);
+        if (text) return fail(text);
+        refresh();
+      });
+      buttons.replaceChildren(
+        el('p', { class: 'small', id: `confirm-pause-${row.id}` }, PLACES_TEXTS.pauseQuestion),
+        el('div', { class: 'field pause-until' },
+          el('label', { for: inputId }, PLACES_TEXTS.pauseUntilLabel),
+          input,
+          el('span', { class: 'hint' }, PLACES_TEXTS.pauseUntilHint)),
+        go,
+        el('button', { type: 'button', class: 'btn btn-secondary btn-sm', 'data-action': 'pause-cancel', onclick: () => { error.hidden = true; drawButtons(); } }, PLACES_TEXTS.cancel));
+      input.focus();
+    };
+
     const askRemove = () => {
       const question = removeQuestion(row.status);
       buttons.replaceChildren(...[
         el('p', { class: 'small', id: `confirm-remove-${row.id}` }, question.text),
-        question.pauseInstead && el('button', { type: 'button', class: 'btn btn-primary btn-sm', 'data-action': 'pause-instead', onclick: () => setStatus('paused') }, PLACES_TEXTS.pauseInstead),
+        question.pauseInstead && el('button', { type: 'button', class: 'btn btn-primary btn-sm', 'data-action': 'pause-instead', onclick: askPause }, PLACES_TEXTS.pauseInstead),
         el('button', { type: 'button', class: 'btn btn-danger btn-sm', onclick: () => setStatus('removed') }, PLACES_TEXTS.confirmRemoveYes),
         el('button', { type: 'button', class: 'btn btn-secondary btn-sm', 'data-action': 'keep', onclick: () => drawButtons() }, PLACES_TEXTS.keep),
       ].filter(Boolean));
@@ -139,8 +166,9 @@ export function placesSection(ctx) {
         actions.finish && el('a', { class: 'btn btn-primary btn-sm', href: `list.html?id=${encodeURIComponent(row.id)}` }, PLACES_TEXTS.finish),
         actions.edit && el('a', { class: 'btn btn-secondary btn-sm', href: `list.html?id=${encodeURIComponent(row.id)}` }, PLACES_TEXTS.edit),
         b('calendar', open.has(row.id) ? PLACES_TEXTS.closeCalendar : PLACES_TEXTS.calendar, toggleCalendar),
-        b('pause', PLACES_TEXTS.pause, () => setStatus('paused')),
+        b('pause', PLACES_TEXTS.pause, askPause),
         b('resume', PLACES_TEXTS.resume, goLive),
+        b('returnDate', row.paused_until ? PLACES_TEXTS.changeReturn : PLACES_TEXTS.setReturn, askPause),
         b('fill', PLACES_TEXTS.fill, () => setStatus('filled')),
         b('reactivate', PLACES_TEXTS.reactivate, goLive),
         b('remove', PLACES_TEXTS.remove, askRemove, 'btn-text place-remove'),
@@ -156,12 +184,12 @@ export function placesSection(ctx) {
         el('div', { class: 'stack-tight place-text' },
           el('div', { class: 'place-title-row' },
             el('h3', { id: `place-${row.id}` }, el('a', { href }, row.title || 'Untitled listing')),
-            el('span', { class: `place-status ${row.status}` }, PLACE_STATUS_LABELS[row.status] ?? row.status)),
+            el('span', { class: `place-status ${row.status}` }, placeStatusLabel(row))),
           where && el('span', { class: 'small text-2' }, where),
           el('span', { class: 'small place-summary' }, placeSummary(row)),
           row.status !== 'draft' && row.status !== 'hidden' && el('span', { class: 'small text-2 place-updated' }, calendarUpdatedText(row.calendar_confirmed_on, row.today)))),
       row.status === 'hidden' && el('p', { class: 'closed-note small', id: `hidden-${row.id}` }, PLACES_TEXTS.hidden(row.hidden_reason)),
-      placeSavedNote(row.status) && el('p', { class: 'small text-2 place-saved-note', id: `saved-note-${row.id}` }, placeSavedNote(row.status)),
+      placeSavedNote(row.status, row.paused_until) && el('p', { class: 'small text-2 place-saved-note', id: `saved-note-${row.id}` }, placeSavedNote(row.status, row.paused_until)),
       buttons,
       error,
       calendarSlot);

@@ -1,4 +1,4 @@
-import { daysBetween } from './dates.js';
+import { addDays, daysBetween, formatDayLong, isIsoDate } from './dates.js';
 import { listingNights, validateAvailability } from './availability.js';
 import { checkCustomItems, checkOtherRules, REPHRASE_RULES } from './text-checks.js';
 
@@ -520,6 +520,13 @@ export const PLACES_TEXTS = {
   remove: 'Delete',
   confirmRemoveYes: 'Yes, delete it',
   pauseInstead: 'Pause instead',
+  pauseQuestion: 'Pause this listing? It leaves the search and everything stays saved.',
+  pauseUntilLabel: 'Back in search on (optional)',
+  pauseUntilHint: 'It comes back by itself that day. Leave it empty to resume it yourself.',
+  pauseUntilBad: 'Pick a day from tomorrow to 12 weeks ahead.',
+  setReturn: 'Set return date',
+  changeReturn: 'Change return date',
+  cancel: 'Cancel',
   keep: 'Keep it',
   calendarHint: 'Rented it for some nights? Tap them to block them and keep the rest open.',
   upToDate: 'My calendar is up to date',
@@ -534,8 +541,38 @@ const SAVED_NOTES = {
   paused: 'Out of search for now. Everything is saved: Resume puts it back with one tap.',
   filled: 'Out of search for now. Everything is saved: Reactivate it with one tap when the room is free again.',
 };
-export function placeSavedNote(status) {
+export function placeSavedNote(status, pausedUntil = null) {
+  if (status === 'paused' && pausedUntil) {
+    return `Back in search by itself on ${formatDayLong(pausedUntil)}. Everything is saved: Resume puts it back now.`;
+  }
   return SAVED_NOTES[status] ?? null;
+}
+
+// Pause until a date (UC-022 A3, AC-022-4): from tomorrow to 84 nights ahead in the listing's time
+// zone, the same bounds pause_listing checks. The listing comes back by itself that day (AC-022-5).
+export const PAUSE_MAX_DAYS = 84;
+export function pauseUntilRange(today) {
+  return { min: addDays(today, 1), max: addDays(today, PAUSE_MAX_DAYS) };
+}
+// '' or null means no date. Returns the text to show, or null when the date is fine.
+export function pauseUntilIssue(until, today) {
+  if (!until) return null;
+  if (!isIsoDate(until)) return PLACES_TEXTS.pauseUntilBad;
+  const { min, max } = pauseUntilRange(today);
+  return until < min || until > max ? PLACES_TEXTS.pauseUntilBad : null;
+}
+export function pauseButtonText(until) {
+  return until && isIsoDate(until) ? `Pause until ${formatDayLong(until)}` : PLACES_TEXTS.pause;
+}
+// The chip on the card: "Paused until Tue 16 Dec" when it has a return date.
+export function placeStatusLabel(row) {
+  if (row.status === 'paused' && row.paused_until) return `Paused until ${formatDayLong(row.paused_until)}`;
+  return PLACE_STATUS_LABELS[row.status] ?? row.status;
+}
+// pause_listing's answer as the text to show, or null when it worked.
+export function pauseResultText(result) {
+  if (result?.ok) return null;
+  return result?.reason === 'until' ? PLACES_TEXTS.pauseUntilBad : PLACES_TEXTS.failed;
 }
 
 // The delete question (UC-022 A1). A published listing would have to go through the wizard again,
@@ -551,10 +588,10 @@ export function removeQuestion(status) {
 
 // What each status lets the host do (BR-LST-002, P-08, AC-022-3: nothing on a hidden listing).
 export function placeActions(status) {
-  const none = { edit: false, finish: false, calendar: false, pause: false, resume: false, fill: false, reactivate: false, remove: false };
+  const none = { edit: false, finish: false, calendar: false, pause: false, resume: false, returnDate: false, fill: false, reactivate: false, remove: false };
   switch (status) {
     case 'active': return { ...none, edit: true, calendar: true, pause: true, fill: true, remove: true };
-    case 'paused': return { ...none, edit: true, calendar: true, resume: true, fill: true, remove: true };
+    case 'paused': return { ...none, edit: true, calendar: true, resume: true, returnDate: true, fill: true, remove: true };
     case 'filled': return { ...none, edit: true, calendar: true, reactivate: true, remove: true };
     case 'draft': return { ...none, finish: true, remove: true };
     default: return none;
