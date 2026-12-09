@@ -16,7 +16,7 @@ async function serveAsSwingmate(page, baseURL, { database = true } = {}) {
       return route.fulfill({ response, body: js });
     }
     if (url.pathname !== '/') return route.fulfill({ response });
-    const html = (await response.text()).replace('<meta name="ga-measurement-id" content="">', `<meta name="ga-measurement-id" content="${GA_ID}">`);
+    const html = (await response.text()).replace(/<meta name="ga-measurement-id" content="[^"]*">/, `<meta name="ga-measurement-id" content="${GA_ID}">`);
     return route.fulfill({ response, body: html });
   });
   await page.route('https://www.googletagmanager.com/**', (route) => {
