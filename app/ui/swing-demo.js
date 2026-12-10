@@ -82,7 +82,12 @@ export function swingPlayer(figure, { today, days = 28, patterns = false, view =
     for (const row of rows) {
       const kinds = play.cells.map((c) => c[row.key]);
       if (row.cells.children.length !== kinds.length) {
-        row.cells.replaceChildren(...play.cells.map((c, i) => el('span', { class: 'swing-cell', role: 'listitem', style: `--i:${i}` }, String(c.day))));
+        // CSSOM, not a style attribute: the CSP (style-src 'self') refuses inline styles.
+        row.cells.replaceChildren(...play.cells.map((c, i) => {
+          const cell = el('span', { class: 'swing-cell', role: 'listitem' }, String(c.day));
+          cell.style.setProperty('--i', String(i));
+          return cell;
+        }));
       }
       [...row.cells.children].forEach((cell, i) => {
         const c = play.cells[i];
