@@ -8,8 +8,8 @@ export const TEXTS = {
   // INT-004 (Turnstile): the security check before sign-up, log-in and reset emails.
   captchaBlocked: 'Something blocked our security check. Disable blockers or try another browser.',
   captchaFailed: 'Our security check didn’t go through. Try again.',
-  // UC-030 A1: the same text whether or not the email has an account (no enumeration).
-  verifyHasAccount: 'No code after a few minutes? Check your spam folder. If you’ve already confirmed this email, there’s no new code: log in instead.',
+  // UC-030 A1: signed up again with an email that already has an account, and another password.
+  emailHasAccount: 'This email already has an account. Log in, or use Forgot password if you don’t remember it.',
   emailInvalid: 'Enter a valid email address',
   emailDisposable: 'Please use a permanent email address.',
   passwordShort: `At least ${PASSWORD_MIN} characters`,
@@ -131,3 +131,9 @@ export const MESSAGE_RULE_TEXTS = {
   saved: 'Saved. It applies to all your listings.',
   failed: 'We couldn’t save that. Try again.',
 };
+
+// UC-030 A1: with email confirmation on, signing up with an email that is already confirmed sends
+// no code and returns a stand-in user with no identities (supabase.com/docs/reference/javascript/auth-signup).
+export function isRepeatedSignup(user) {
+  return Array.isArray(user?.identities) && user.identities.length === 0;
+}

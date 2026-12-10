@@ -16,7 +16,7 @@ import { formatDay } from '../../core/dates.js';
 import { attachSuburbList, resolveSuburb } from '../suburbs.js';
 import {
   INTENTS, PASSWORD_MIN, TEXTS, authErrorText, cleanCode, intentFlags, isEmail, passwordHint, resetSentText, signupIssues,
-  withCaptcha,
+  isRepeatedSignup, withCaptcha,
 } from '../../core/account.js';
 import { TEXTS as PROFILE_TEXTS, profileIssues, DISPLAY_NAME_MAX } from '../../core/trust.js';
 
@@ -206,10 +206,6 @@ function verifyStep() {
     el('div', { class: 'link-row' },
       linkButton('Send a new code', resendCode),
       linkButton('Use a different email', () => go('signup'))),
-    // UC-030 A1: an email that already has an account gets no code (Supabase says nothing, so it
-    // doesn't reveal which emails are registered). Point the person to Log in without saying which.
-    el('p', { class: 'muted', id: 'verify-has-account' }, TEXTS.verifyHasAccount),
-    linkButton('Log in instead', () => go('login', { email: state.email })),
   ];
 }
 
@@ -297,9 +293,21 @@ async function signUpWithEmail(emailValue, password) {
   const options = await authOptions('signup', { email }, { emailRedirectTo: location.href });
   if (!options) return;
   const db = await getClient();
-  const { error } = await db.auth.signUp({ email, password, options });
+  const { data, error } = await db.auth.signUp({ email, password, options });
   if (error) return go('signup', { email, error: authErrorText(error) });
+  // UC-030 A1: an email that is already confirmed gets no code; Supabase answers with a user that
+  // has no identities. Carry on with the same email and password instead of asking for a code.
+  if (isRepeatedSignup(data?.user)) return continueExistingAccount(email, password);
   go('verify', { email, resent: false });
+}
+
+async function continueExistingAccount(email, password) {
+  const options = await authOptions('login', { email }, {});
+  if (!options) return;
+  const db = await getClient();
+  const { data, error } = await db.auth.signInWithPassword({ email, password, options });
+  if (error || !data?.user) return go('login', { email, error: TEXTS.emailHasAccount });
+  await afterSignIn(data.user);
 }
 
 async function verifyCode(token) {
