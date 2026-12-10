@@ -5,6 +5,7 @@ import { getClient } from '../db.js';
 import { el } from './dom.js';
 import { trackEvent } from '../events.js';
 import { PASS_TEXTS, formatPrice } from '../../core/billing.js';
+import { setBusy } from './busy.js';
 
 let dialog;
 
@@ -32,8 +33,7 @@ export function openPassSheet({ status, listingId }) {
   const error = el('p', { class: 'form-error', id: 'pass-error', role: 'alert', hidden: true });
   const go = el('button', { type: 'button', class: 'btn btn-primary btn-block', id: 'get-pass' }, PASS_TEXTS.getPass);
   go.addEventListener('click', async () => {
-    go.disabled = true;
-    go.textContent = PASS_TEXTS.redirecting;
+    setBusy(go, true, PASS_TEXTS.redirecting);
     error.hidden = true;
     trackEvent('checkout_started', { listing_id: listingId });
     const db = await getClient();
@@ -41,12 +41,13 @@ export function openPassSheet({ status, listingId }) {
     if (fnError || !data?.ok || !data.url) {
       error.textContent = PASS_TEXTS.unavailable;
       error.hidden = false;
-      go.disabled = false;
-      go.textContent = PASS_TEXTS.getPass;
+      setBusy(go, false);
       return;
     }
     location.assign(data.url);
   });
+  // Back from Stripe without paying, the page can return from the browser's cache mid-wait.
+  window.addEventListener('pageshow', (e) => { if (e.persisted) setBusy(go, false); }, { once: true });
 
   dialog.querySelector('.sheet-body').replaceChildren(
     el('h2', { id: 'pass-title', tabindex: '-1' }, PASS_TEXTS.offerTitle(status.pass_days)),

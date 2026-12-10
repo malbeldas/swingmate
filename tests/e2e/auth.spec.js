@@ -175,3 +175,26 @@ test('UC-030 E3 a short password is caught before sending', async ({ page }) => 
   await sheet(page).getByRole('button', { name: 'Continue with email' }).click();
   await expect(sheet(page).getByRole('alert')).toHaveText('At least 8 characters');
 });
+
+// Loading state of the sheet's buttons (design-system.md, Botón "cargando"): while Supabase answers
+// the pressed button spins and says what is happening; after an error everything, the × included,
+// can be pressed again.
+test('UC-030 log in shows "Logging in…" while it waits, and after a wrong password the sheet still closes', async ({ page }) => {
+  await page.goto('/');
+  let release;
+  const held = new Promise((r) => { release = r; });
+  await page.route('**/auth/v1/token**', async (route) => { await held; await route.continue(); });
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await sheet(page).getByLabel('Email').fill(`nobody-${Date.now()}@example.test`);
+  await sheet(page).getByLabel('Password').fill('not-the-password-1');
+  await sheet(page).locator('form button[type=submit]').click();
+  const busy = sheet(page).locator('button[aria-busy="true"]');
+  await expect(busy).toHaveText('Logging in…');
+  await expect(busy).toBeDisabled();
+  release();
+  await expect(sheet(page).getByRole('alert')).toBeVisible();
+  await expect(sheet(page).locator('[aria-busy="true"]')).toHaveCount(0);
+  await expect(sheet(page).getByRole('button', { name: 'Log in', exact: true })).toBeEnabled();
+  await sheet(page).getByRole('button', { name: 'Close' }).click();
+  await expect(sheet(page)).toBeHidden();
+});

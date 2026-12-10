@@ -4,6 +4,7 @@
 import { getClient } from '../db.js';
 import { initEvents, trackEvent } from '../events.js';
 import { el, emptyState as statePanel, skeletonResults } from '../ui/dom.js';
+import { setBusy } from '../ui/busy.js';
 import { startTour } from '../ui/tour.js';
 import { attachDateRange } from '../ui/date-range.js';
 import { initAccountMenu } from '../ui/account-menu.js';
@@ -134,9 +135,22 @@ async function storeRoster(roster) {
   return {};
 }
 
+// A tap on Search homes keeps the button busy until the results are drawn (the place lookup comes
+// before the skeleton); filters and the radius search again without it.
 async function submit(e) {
   e?.preventDefault();
-  document.getElementById('search-submit')?.classList.remove('btn-cta');
+  const button = document.getElementById('search-submit');
+  button?.classList.remove('btn-cta');
+  const pressed = e?.type === 'submit' ? button : null;
+  setBusy(pressed, true);
+  try {
+    await runSearch();
+  } finally {
+    setBusy(pressed, false);
+  }
+}
+
+async function runSearch() {
   const label = form.place.value;
   const placeId = label ? await resolveSuburb(label, known) : null;
   const checkIn = form.checkIn.value || null;

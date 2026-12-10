@@ -8,6 +8,7 @@ import {
 } from '../../core/onboarding.js';
 import { chosenRadius, radiusOptions, searchParamsFor } from '../../core/search.js';
 import { el } from '../ui/dom.js';
+import { setBusy } from '../ui/busy.js';
 import { initAccountMenu } from '../ui/account-menu.js';
 import { attachSuburbList, getPlace, resolveSuburb } from '../suburbs.js';
 import { getSessionUser, saveOwnRoster } from '../session.js';
@@ -209,6 +210,10 @@ function go(step) {
 
 async function finish() {
   const input = form.querySelector('input[name="place"]');
+  // Show my matches waits for the place, saves the roster and opens the results: busy till then.
+  const button = document.getElementById('find-next');
+  setBusy(button, true, 'Finding your matches…');
+  window.addEventListener('pageshow', (e) => { if (e.persisted) setBusy(button, false); }, { once: true });
   await state.resolving;
   if (input && input.value !== state.placeText) {
     state.placeText = input.value;
@@ -218,6 +223,7 @@ async function finish() {
     const error = document.getElementById('find-place-error');
     error.textContent = 'Choose a suburb or city from the list.';
     error.hidden = false;
+    setBusy(button, false);
     input?.setAttribute('aria-invalid', 'true');
     input?.focus();
     return;

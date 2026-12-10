@@ -6,7 +6,8 @@
 import { initEvents, trackEvent } from '../events.js';
 import { getClient } from '../db.js';
 import { startTour } from '../ui/tour.js';
-import { el } from '../ui/dom.js';
+import { el, inlineLoading } from '../ui/dom.js';
+import { BUSY_LABELS, busyClick, setBusy } from '../ui/busy.js';
 import { attachDateRange, dateRangeMarkup } from '../ui/date-range.js';
 import { initAccountMenu } from '../ui/account-menu.js';
 import { readHostPrice } from '../host-price.js';
@@ -293,6 +294,9 @@ function photosBlock(db) {
   const error = el('p', { class: 'form-error', role: 'alert', id: 'photo-error', hidden: true });
   const showError = (text) => { error.textContent = text; error.hidden = !text; };
   const input = el('input', { type: 'file', accept: PHOTO_INPUT_TYPES.join(','), multiple: true, class: 'visually-hidden', id: 'photo-input' });
+  // Photos left to go up: each one is shrunk on the phone and then uploaded, which can take a few
+  // seconds on site wifi, so the button and a line under the grid say it is working.
+  let uploading = 0;
 
   const draw = () => {
     const photos = state.listing.photos;
@@ -301,8 +305,9 @@ function photosBlock(db) {
       el('ul', { class: 'photo-grid', 'aria-label': `${count} photos` }, photos.map((p, i) => el('li', { class: 'photo-thumb' },
         el('img', { src: db.storage.from('listing-photos').getPublicUrl(p.path).data.publicUrl, alt: `Photo ${i + 1}`, width: String(p.width), height: String(p.height) }),
         i === 0 && el('span', { class: 'photo-cover' }, 'Cover'),
-        el('button', { type: 'button', class: 'chip-remove photo-remove', 'aria-label': `Remove photo ${i + 1}`, onclick: () => removePhoto(p) }, '×')))),
-      count < PHOTOS_MAX && el('label', { class: 'btn btn-secondary btn-sm', for: 'photo-input' }, '+ Add photos'),
+        el('button', { type: 'button', class: 'chip-remove photo-remove', 'aria-label': `Remove photo ${i + 1}`, onclick: busyClick(() => removePhoto(p)) }, '×')))),
+      count < PHOTOS_MAX && el('label', { class: 'btn btn-secondary btn-sm', for: 'photo-input', 'aria-busy': uploading > 0 && 'true' }, uploading > 0 ? BUSY_LABELS.uploading : '+ Add photos'),
+      uploading > 0 && inlineLoading(uploading > 1 ? `Uploading ${uploading} photos…` : 'Uploading your photo…'),
       input,
       el('span', { class: 'hint', id: 'photo-count' }, count < PHOTOS_MIN ? photosText(count) : `${count} photos. Add the room, the bathroom, the kitchen and the living area.`),
       error);
@@ -322,7 +327,20 @@ function photosBlock(db) {
     const files = [...(input.files ?? [])];
     input.value = '';
     showError('');
-    for (const file of files) {
+    uploading = files.length;
+    input.disabled = true;
+    draw();
+    try {
+      await uploadAll(files);
+    } finally {
+      uploading = 0;
+      input.disabled = false;
+      draw();
+    }
+  });
+
+  async function uploadAll(files) {
+    for (const [i, file] of files.entries()) {
       const position = nextPhotoPosition(state.listing.photos);
       if (position < 0) break;
       const issue = photoIssue({ type: file.type, size: file.size });
@@ -342,10 +360,11 @@ function photosBlock(db) {
       }
       state.listing.photos = [...state.listing.photos, { id: data.id, path, position, width: encoded.width, height: encoded.height }]
         .sort((a, b) => a.position - b.position);
+      uploading = files.length - i - 1;
       draw();
       refreshNav();
     }
-  });
+  }
   draw();
   return box;
 }
@@ -588,7 +607,9 @@ async function save() {
   return {};
 }
 
-async function saveAndGo(step) {
+// button: the one pressed (Next, Back, Save, a step tab), busy while the step saves. label: its
+// words meanwhile, when they say more than a spinner alone.
+async function saveAndGo(step, button, label) {
   if (state.busy) return;
   const blocking = saveIssues(state.listing, state.step, account());
   if (blocking.length) {
@@ -597,8 +618,10 @@ async function saveAndGo(step) {
     return refreshNav();
   }
   state.busy = true;
+  setBusy(button, true, label);
   const { error } = await save();
   state.busy = false;
+  setBusy(button, false);
   if (error) {
     state.error = WIZARD_TEXTS.saveFailed;
     return refreshNav();
@@ -659,7 +682,11 @@ function refreshNav() {
     ? (publishIssues(state.listing, account())[0]?.text ?? null)
     : nextBlockedText(state.listing, state.step, account());
   next.disabled = Boolean(blocked) || state.busy;
-  if (last) next.textContent = state.busy ? 'Publishing…' : (isDraft() ? 'Publish' : 'Save changes');
+  if (last) {
+    next.textContent = state.busy ? (isDraft() ? 'Publishing…' : BUSY_LABELS.saving) : (isDraft() ? 'Publish' : 'Save changes');
+    if (state.busy) next.setAttribute('aria-busy', 'true');
+    else next.removeAttribute('aria-busy');
+  }
   const why = document.getElementById('next-blocked');
   // On the last step the list of what is missing says it already (AC-020-1).
   why.textContent = blocked ?? '';
@@ -682,7 +709,7 @@ function stepTabs(step) {
       const n = i + 1;
       return el('button', {
         type: 'button', class: `wizard-tab${n <= step ? ' done' : ''}`, 'aria-current': n === step ? 'step' : null,
-        disabled: n === step || !open(n) ? true : null, onclick: () => saveAndGo(n),
+        disabled: n === step || !open(n) ? true : null, onclick: (e) => saveAndGo(n, e.currentTarget),
       }, el('span', { class: 'wizard-bar', 'aria-hidden': 'true' }), el('span', { class: 'wizard-tab-name' }, name));
     }));
 }
@@ -709,10 +736,10 @@ async function render() {
     el('p', { class: 'small text-2', role: 'status', id: 'wizard-status' }),
     el('div', { class: 'wizard-nav' },
       step > 1
-        ? el('button', { type: 'button', class: 'btn btn-secondary btn-sm', id: 'wizard-back', onclick: () => saveAndGo(step - 1) }, 'Back')
+        ? el('button', { type: 'button', class: 'btn btn-secondary btn-sm', id: 'wizard-back', onclick: (e) => saveAndGo(step - 1, e.currentTarget) }, 'Back')
         : el('a', { class: 'btn btn-secondary btn-sm', id: 'wizard-back', href: 'account.html#listings' }, 'Cancel'),
-      !(last && !isDraft()) && el('button', { type: 'button', class: 'btn-text', id: 'save-later', onclick: () => saveAndGo(step) }, isDraft() ? 'Save and finish later' : 'Save'),
-      el('button', { type: 'button', class: 'btn btn-primary btn-sm', id: 'wizard-next', onclick: () => (last ? publish() : saveAndGo(step + 1)) }, last ? 'Publish' : 'Next')),
+      !(last && !isDraft()) && el('button', { type: 'button', class: 'btn-text', id: 'save-later', onclick: (e) => saveAndGo(step, e.currentTarget, BUSY_LABELS.saving) }, isDraft() ? 'Save and finish later' : 'Save'),
+      el('button', { type: 'button', class: 'btn btn-primary btn-sm', id: 'wizard-next', onclick: (e) => (last ? publish() : saveAndGo(step + 1, e.currentTarget, BUSY_LABELS.saving)) }, last ? 'Publish' : 'Next')),
     el('p', { class: 'small text-2', id: 'next-blocked', hidden: true }),
   ].filter(Boolean));
   refreshNav();

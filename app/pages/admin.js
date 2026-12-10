@@ -105,7 +105,7 @@ function actionForm(g) {
     el('fieldset', { class: 'stack-tight plain-fieldset' }, el('legend', { class: 'field' }, ADMIN_TEXTS.actionLegend), radios),
     el('label', { class: 'field' }, ADMIN_TEXTS.noteLabel, note),
     el('p', { class: 'form-error', id: 'action-error', role: 'alert', hidden: !state.error }, state.error),
-    el('button', { type: 'submit', class: 'btn btn-primary', id: 'apply-action', disabled: state.busy },
+    el('button', { type: 'submit', class: 'btn btn-primary', id: 'apply-action', disabled: state.busy, 'aria-busy': state.busy && 'true' },
       state.busy ? ADMIN_TEXTS.applying : ADMIN_TEXTS.apply));
 }
 

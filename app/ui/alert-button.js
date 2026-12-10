@@ -7,6 +7,7 @@ import { trackEvent } from '../events.js';
 import { getOwnProfile, getOwnRoster, profileComplete } from '../session.js';
 import { openAuthSheet } from './auth-sheet.js';
 import { el } from './dom.js';
+import { BUSY_LABELS, whileBusy } from './busy.js';
 import { ALERT_TEXTS, alertFromSearch } from '../../core/alerts.js';
 
 const PENDING_KEY = 'swingmate.pendingAlert';
@@ -62,10 +63,10 @@ export function alertBox(search) {
   };
   const button = el('button', {
     type: 'button', class: 'btn btn-secondary btn-sm', id: 'create-alert',
-    onclick: async () => {
+    onclick: async (e) => {
       error.hidden = true;
       const { user } = search();
-      if (user) return run(user);
+      if (user) return whileBusy(e.currentTarget, BUSY_LABELS.saving, () => run(user));
       setPending(true);
       const finish = async (who) => {
         const { data: profile } = await getOwnProfile(who.id);

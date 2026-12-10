@@ -7,6 +7,7 @@ import { initAnalytics, track } from '../analytics.js';
 import { initAccountMenu } from '../ui/account-menu.js';
 import { getClient } from '../db.js';
 import { el } from '../ui/dom.js';
+import { BUSY_LABELS, setBusy } from '../ui/busy.js';
 import { attachDateRange } from '../ui/date-range.js';
 import { startTour } from '../ui/tour.js';
 import { playCells, reveal } from '../ui/motion.js';
@@ -47,8 +48,13 @@ function initSearch(today) {
   // One calendar for check-in and check-out (Maxi, 9 Dec 2026). The start can be up to 12 months ahead (BR-SRC-001).
   const dates = attachDateRange(document.getElementById('home-dates'), { title: 'Your dates', min: today, max: addDays(today, 365) });
   const show = (id, text) => { const box = document.getElementById(id); box.textContent = text; box.hidden = !text; };
+  const submitButton = form.querySelector('button[type=submit]');
+  // Back to the home from the results, the browser can bring the page back with the button waiting.
+  window.addEventListener('pageshow', (e) => { if (e.persisted) setBusy(submitButton, false); });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    // The place lookup and then the next page take a moment: the button says so meanwhile.
+    setBusy(submitButton, true, BUSY_LABELS.searching);
     const placeId = form.place.value ? await resolveSuburb(form.place.value, known) : null;
     const checkIn = form.checkIn.value || null;
     const checkOut = form.checkOut.value || null;
@@ -57,7 +63,7 @@ function initSearch(today) {
     show('home-place-error', issues.includes('place') ? TEXTS.chooseLocation : '');
     dates.setInvalid(issues.includes('checkIn') || issues.includes('checkOut'));
     show('home-dates-error', issues.includes('checkIn') ? TEXTS.checkIn : issues.includes('checkOut') ? TEXTS.checkOut : '');
-    if (issues.length) return; // UC-001 E1/E2
+    if (issues.length) return setBusy(submitButton, false); // UC-001 E1/E2
     location.href = `search.html?${searchParamsFor({ placeId, checkIn, checkOut })}`;
   });
   initRosterField(today);

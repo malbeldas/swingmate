@@ -6,6 +6,7 @@ import { trackEvent } from '../events.js';
 import { getOwnProfile, getSessionUser, profileComplete } from '../session.js';
 import { openAuthSheet } from './auth-sheet.js';
 import { el } from './dom.js';
+import { busyClick } from './busy.js';
 import { SAVED_TEXTS, saveButtonState } from '../../core/saved.js';
 
 const PENDING_KEY = 'swingmate.pendingSave';
@@ -101,7 +102,7 @@ export function saveButton(id, { className = 'btn btn-secondary btn-sm' } = {}) 
   const error = el('span', { class: 'form-error small', role: 'alert', hidden: true }, SAVED_TEXTS.failed);
   const button = el('button', {
     type: 'button', class: `${className} save-btn`, 'data-listing': id, 'aria-pressed': state.pressed,
-    onclick: async () => {
+    onclick: busyClick(async () => {
       error.hidden = true;
       const fail = () => { error.hidden = false; };
       await loaded;
@@ -112,7 +113,7 @@ export function saveButton(id, { className = 'btn btn-secondary btn-sm' } = {}) 
       }
       if (!(await setSaved(id, !saved.has(id)))) fail();
       return null;
-    },
+    }),
   }, heart(), el('span', { class: 'save-label' }, state.text));
   return el('span', { class: 'save-wrap' }, button, error);
 }
