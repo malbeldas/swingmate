@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  signupIssues, passwordHint, cleanCode, intentFlags, authErrorText, TEXTS, INTENTS, resetSentText, readRecoveryLink, isEmail,
+  signupIssues, passwordHint, cleanCode, intentFlags, authErrorText, TEXTS, INTENTS, resetSentText, readRecoveryLink, isEmail, isRepeatedSignup,
 } from '../../core/account.js';
 
 test('AC-030-4 a disposable email is stopped before sending', () => {
@@ -76,4 +76,12 @@ test('INT-004 the auth calls carry a captcha token only when there is one', asyn
   assert.deepEqual(withCaptcha({ emailRedirectTo: 'x' }, 'tok'), { emailRedirectTo: 'x', captchaToken: 'tok' });
   assert.equal(authErrorText({ code: 'captcha_failed', status: 400 }), TEXTS.captchaFailed);
   assert.match(TEXTS.captchaBlocked, /Disable blockers or try another browser/);
+});
+
+test('UC-030 A1 a sign-up answer with no identities means the email already has an account', () => {
+  assert.equal(isRepeatedSignup({ id: 'x', identities: [] }), true);
+  assert.equal(isRepeatedSignup({ id: 'x', identities: [{ provider: 'email' }] }), false);
+  assert.equal(isRepeatedSignup(null), false);
+  assert.equal(isRepeatedSignup({ id: 'x' }), false);
+  assert.match(TEXTS.emailHasAccount, /already has an account/);
 });

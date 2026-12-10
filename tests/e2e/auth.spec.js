@@ -1,7 +1,7 @@
 // UC-030 against the local Supabase (engineering-constitution.md §7). Needs `supabase start`
 // and `npm run local:config`, which CI runs before Playwright. Emails are read from Mailpit.
 import { test, expect } from '@playwright/test';
-import { PASSWORD, codeFor, local, requireLocalSupabase, sheet, uniqueEmail } from './auth-helpers.js';
+import { PASSWORD, codeFor, createMember, local, requireLocalSupabase, sheet, uniqueEmail } from './auth-helpers.js';
 
 test.beforeAll(requireLocalSupabase);
 
@@ -164,6 +164,32 @@ test('UC-030 E2 a wrong code is rejected with a clear message', async ({ page },
   await sheet(page).getByLabel('Code').fill('000000');
   await sheet(page).getByRole('button', { name: 'Verify email' }).click();
   await expect(sheet(page).getByRole('alert')).toHaveText('That code is wrong or has expired. Check it or send a new one.');
+});
+
+test('UC-030 A1 signing up again with a confirmed email and the same password carries on, with no code', async ({ page, request }, testInfo) => {
+  const email = uniqueEmail(testInfo, 'again');
+  await createMember(request, email, 'Ana');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Sign up', exact: true }).click();
+  await sheet(page).getByLabel('Email').fill(email);
+  await sheet(page).getByLabel('Create a password').fill(PASSWORD);
+  await sheet(page).getByRole('button', { name: 'Continue with email' }).click();
+  await expect(sheet(page)).toBeHidden();
+  await expect(page.locator('#account')).toContainText('Hi, Ana');
+});
+
+test('UC-030 A1 signing up again with a confirmed email and another password goes to Log in with the email filled in', async ({ page, request }, testInfo) => {
+  const email = uniqueEmail(testInfo, 'again');
+  await createMember(request, email, 'Ana');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Sign up', exact: true }).click();
+  await sheet(page).getByLabel('Email').fill(email);
+  await sheet(page).getByLabel('Create a password').fill('another-pass-2026');
+  await sheet(page).getByRole('button', { name: 'Continue with email' }).click();
+  await expect(sheet(page).getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+  await expect(sheet(page)).toContainText('This email already has an account');
+  await expect(sheet(page).getByLabel('Email')).toHaveValue(email);
+  await expect(sheet(page).getByLabel('Code')).toHaveCount(0);
 });
 
 test('UC-030 E3 a short password is caught before sending', async ({ page }) => {
