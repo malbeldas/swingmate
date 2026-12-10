@@ -166,6 +166,16 @@ test('UC-030 E2 a wrong code is rejected with a clear message', async ({ page },
   await expect(sheet(page).getByRole('alert')).toHaveText('That code is wrong or has expired. Check it or send a new one.');
 });
 
+test('UC-030 A1 the code screen points to Log in, with the email filled in, for an email that already has an account', async ({ page }, testInfo) => {
+  const email = uniqueEmail(testInfo, 'again');
+  await page.goto('/');
+  await signUpWithEmail(page, email);
+  await expect(sheet(page).locator('#verify-has-account')).toContainText('log in instead');
+  await sheet(page).getByRole('button', { name: 'Log in instead' }).click();
+  await expect(sheet(page).getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+  await expect(sheet(page).getByLabel('Email')).toHaveValue(email);
+});
+
 test('UC-030 E3 a short password is caught before sending', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Sign up', exact: true }).click();

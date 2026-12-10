@@ -8,6 +8,8 @@ export const TEXTS = {
   // INT-004 (Turnstile): the security check before sign-up, log-in and reset emails.
   captchaBlocked: 'Something blocked our security check. Disable blockers or try another browser.',
   captchaFailed: 'Our security check didn’t go through. Try again.',
+  // UC-030 A1: the same text whether or not the email has an account (no enumeration).
+  verifyHasAccount: 'No code after a few minutes? Check your spam folder. If you’ve already confirmed this email, there’s no new code: log in instead.',
   emailInvalid: 'Enter a valid email address',
   emailDisposable: 'Please use a permanent email address.',
   passwordShort: `At least ${PASSWORD_MIN} characters`,

@@ -206,6 +206,10 @@ function verifyStep() {
     el('div', { class: 'link-row' },
       linkButton('Send a new code', resendCode),
       linkButton('Use a different email', () => go('signup'))),
+    // UC-030 A1: an email that already has an account gets no code (Supabase says nothing, so it
+    // doesn't reveal which emails are registered). Point the person to Log in without saying which.
+    el('p', { class: 'muted', id: 'verify-has-account' }, TEXTS.verifyHasAccount),
+    linkButton('Log in instead', () => go('login', { email: state.email })),
   ];
 }
 
