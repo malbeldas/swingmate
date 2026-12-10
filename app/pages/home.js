@@ -11,7 +11,7 @@ import { BUSY_LABELS, setBusy } from '../ui/busy.js';
 import { attachDateRange } from '../ui/date-range.js';
 import { startTour } from '../ui/tour.js';
 import { playCells, reveal } from '../ui/motion.js';
-import { swingRows } from '../ui/swing-demo.js';
+import { swingPlayer } from '../ui/swing-demo.js';
 import { attachSuburbList, getPlace, resolveSuburb } from '../suburbs.js';
 import {
   BATHROOM_LABELS, PLACE_TYPE_LABELS, TEXTS, chosenRadius, searchIssues, searchParamsFor,
@@ -203,7 +203,7 @@ function initMotion() {
 
 // Two opposite swings and the room between them (V3 → V4): works without the database too.
 function initSwingDemo() {
-  document.getElementById('home-swing-rows').replaceChildren(...swingRows(todayInPerth(), 14));
+  swingPlayer(document.getElementById('home-swing'), { today: todayInPerth(), days: 14 });
 }
 
 initSwingDemo();

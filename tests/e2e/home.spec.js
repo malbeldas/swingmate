@@ -75,6 +75,30 @@ test('UC-001 how it works explains sharing with two opposite swings and the room
   await page.screenshot({ path: testInfo.outputPath(`how-it-works-${testInfo.project.name}.png`), fullPage: true });
 });
 
+test('UC-001 moving your swing off the opposite one costs nights and the fit says so, with no percentage (BR-FIT-001, BR-FIT-002)', async ({ page }) => {
+  await page.goto('/how-it-works.html');
+  const demo = page.locator('#swing-demo');
+  const result = demo.locator('.play-result');
+  await expect(result).toContainText('Great roster fit');
+  await expect(demo.locator('.swing-row.room .swing-cell.clash')).toHaveCount(0);
+  await demo.getByRole('button', { name: 'A day later' }).click();
+  await demo.getByRole('button', { name: 'A day later' }).click();
+  await expect(demo.locator('label')).toHaveText('Your swing 2 days later');
+  await expect(result).toContainText('Partial fit');
+  await expect(result).toContainText('10 of the 14 nights');
+  await expect(result).not.toContainText('%');
+  await expect(demo.locator('.swing-row.room .swing-cell.clash')).toHaveCount(4);
+  // Another roster starts again from its perfect opposite.
+  await demo.getByRole('button', { name: '14:7' }).click();
+  await expect(demo.getByRole('button', { name: '14:7' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(result).toContainText('Great roster fit');
+  // The home's smaller picture moves too.
+  await page.goto('/');
+  const home = page.locator('#home-swing');
+  await home.getByRole('slider').fill('-3');
+  await expect(home.locator('.play-result')).toContainText('Not a fit');
+});
+
 test('the home is a landing: search first, the opposite swing in one picture, homes, trust and questions; the full explainers live in How it works', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#roster-form, #swing-demo, .example')).toHaveCount(0);
