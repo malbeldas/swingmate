@@ -75,30 +75,6 @@ test('UC-001 how it works explains sharing with two opposite swings and the room
   await page.screenshot({ path: testInfo.outputPath(`how-it-works-${testInfo.project.name}.png`), fullPage: true });
 });
 
-test('UC-001 moving your swing off the opposite one costs nights and the fit says so, with no percentage (BR-FIT-001, BR-FIT-002)', async ({ page }) => {
-  await page.goto('/how-it-works.html');
-  const demo = page.locator('#swing-demo');
-  const result = demo.locator('.play-result');
-  await expect(result).toContainText('Great roster fit');
-  await expect(demo.locator('.swing-row.room .swing-cell.clash')).toHaveCount(0);
-  await demo.getByRole('button', { name: 'A day later' }).click();
-  await demo.getByRole('button', { name: 'A day later' }).click();
-  await expect(demo.locator('label')).toHaveText('Your swing 2 days later');
-  await expect(result).toContainText('Partial fit');
-  await expect(result).toContainText('10 of the 14 nights');
-  await expect(result).not.toContainText('%');
-  await expect(demo.locator('.swing-row.room .swing-cell.clash')).toHaveCount(4);
-  // Another roster starts again from its perfect opposite.
-  await demo.getByRole('button', { name: '14:7' }).click();
-  await expect(demo.getByRole('button', { name: '14:7' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(result).toContainText('Great roster fit');
-  // The home's smaller picture moves too.
-  await page.goto('/');
-  const home = page.locator('#home-swing');
-  await home.getByRole('slider').fill('-3');
-  await expect(home.locator('.play-result')).toContainText('Not a fit');
-});
-
 test('the home is a landing: search first, the opposite swing in one picture, homes, trust and questions; the full explainers live in How it works', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#roster-form, #swing-demo, .example')).toHaveCount(0);
@@ -148,4 +124,45 @@ test('how it works: a roster chip sets the roster, and the calendar lines up und
   await expect(page.locator('#strip [role="listitem"]')).toHaveCount(28);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('UC-001 design demo: moving your swing off the opposite one costs nights and the fit says so, with no percentage (BR-FIT-001, BR-FIT-002)', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto('/demoDesign.html');
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+  const demo = page.locator('#swing-demo');
+  const result = demo.locator('.play-result');
+  await expect(demo.locator('.swing-row')).toHaveCount(3);
+  await expect(demo.locator('.swing-row.room .swing-cell')).toHaveCount(28);
+  await expect(result).toContainText('Great roster fit');
+  await expect(demo.locator('.swing-row.room .swing-cell.clash')).toHaveCount(0);
+  await demo.getByRole('button', { name: 'A day later' }).click();
+  await demo.getByRole('button', { name: 'A day later' }).click();
+  await expect(demo.locator('label')).toHaveText('Your swing 2 days later');
+  await expect(result).toContainText('Partial fit');
+  await expect(result).toContainText('10 of the 14 nights');
+  await expect(result).not.toContainText('%');
+  await expect(demo.locator('.swing-row.room .swing-cell.clash')).toHaveCount(4);
+  // Another roster starts again from its perfect opposite.
+  await demo.getByRole('button', { name: '14:7' }).click();
+  await expect(demo.getByRole('button', { name: '14:7' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(result).toContainText('Great roster fit');
+  // The home-sized version: two weeks and the slider only.
+  const small = page.locator('#home-swing');
+  await expect(small.locator('.swing-row.room .swing-cell')).toHaveCount(14);
+  await expect(small.locator('.roster-chips')).toHaveCount(0);
+  await small.getByRole('slider').fill('-3');
+  await expect(small.locator('.play-result')).toContainText('Not a fit');
+  expect(errors).toEqual([]);
+});
+
+test('the design demo stays apart: no screen links to it and the sitemap leaves it out', async ({ page }) => {
+  for (const url of ['/', '/how-it-works.html', '/host.html']) {
+    await page.goto(url);
+    await expect(page.locator('a[href*="demoDesign"]')).toHaveCount(0);
+  }
+  const sitemap = await page.request.get('/sitemap.xml');
+  expect(await sitemap.text()).not.toContain('demoDesign');
 });
