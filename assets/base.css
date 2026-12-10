@@ -1232,3 +1232,26 @@ html.tour-open body { overflow: hidden; }
   .range-foot { padding-bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px)); }
   .range-foot .btn { flex: 1; max-width: 220px; }
 }
+
+/* "One home. Two swings." played with (10 Dec 2026): move the seeker's swing, the nights follow
+   cell by cell. Tokens only; the clash uses the same stripes as a gap on the detail. */
+.swing-cell.clash, .swatch.clash { background: repeating-linear-gradient(135deg, var(--sand) 0 4px, #e9c9b0 4px 8px); color: var(--navy); outline: 1px solid var(--amber-ink); outline-offset: -1px; }
+.play-controls { display: flex; flex-direction: column; gap: var(--s-3); padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.play-controls .segmented { margin: 0; }
+.shift { display: flex; flex-direction: column; gap: var(--s-1); }
+.shift label { font-weight: 600; color: var(--navy); font-variant-numeric: tabular-nums; }
+.shift-row { display: flex; align-items: center; gap: var(--s-2); }
+.shift-nudge { width: 48px; height: 48px; flex: none; border: 1.5px solid var(--line); border-radius: var(--r-pill); background: var(--white); color: var(--navy); font-size: 24px; line-height: 1; cursor: pointer; }
+.shift-nudge:focus-visible, .shift-range:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.shift-range { flex: 1; min-width: 0; height: 48px; accent-color: var(--navy); cursor: pointer; }
+.play-result { margin: 0; color: var(--text); }
+.play-result strong { display: block; font-family: var(--font-display); font-size: 20px; line-height: 26px; }
+.play-result strong { color: var(--navy); }
+.play-result .fit-full, .play-result .fit-strong { color: var(--teal-ink); }
+.play-result .fit-poor { color: var(--amber-ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .swing-demo:has(.play-controls) .swing-cell { transition: background-color 240ms ease, color 240ms ease, outline-color 240ms ease; transition-delay: calc(var(--i, 0) * 12ms); }
+}
+/* The played picture counts every night it shows: on phones the four weeks wrap to two lines. */
+#swing-demo .swing-cell:nth-child(n + 15) { display: flex; }
+#swing-demo .swing-cells { row-gap: var(--s-1); }
