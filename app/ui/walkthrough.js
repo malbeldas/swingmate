@@ -77,7 +77,7 @@ export function fitDemo() {
   return el('div', { class: 'demo demo-card stack-tight' },
     el('div', { class: 'demo-head' },
       el('span', { class: 'demo-photo' }, houseIcon()),
-      el('span', { class: 'stack-tight demo-card-text' }, el('strong', {}, 'Room in a shared house'), el('span', { class: 'small text-2' }, 'Baldivis, WA · $180 a week')),
+      el('span', { class: 'stack-tight demo-card-text' }, el('strong', {}, 'Room in a shared house'), el('span', { class: 'small text-2' }, 'Baldivis, WA · $180 / week')),
       tag()),
     el('span', { class: 'fit-badge demo-badge' }, 'Great roster fit'),
     el('div', { class: 'strip demo-strip demo-weeks', 'data-play': '' },

@@ -31,7 +31,7 @@ function el(tag, attrs = {}, ...children) {
 
 export function weekGrid(weeks, { compact = false } = {}) {
   return el('div', { class: `weeks${compact ? ' compact' : ''}`, role: 'table', 'aria-label': 'Your roster by week' },
-    compact ? null : el('div', { class: 'week head', role: 'row' }, el('span', { role: 'columnheader' }),
+    compact ? null : el('div', { class: 'week head', role: 'row' }, el('span', { role: 'columnheader' }, el('span', { class: 'visually-hidden' }, 'Week')),
       ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => el('span', { role: 'columnheader' }, d))),
     weeks.map((w) => el('div', { class: 'week', role: 'row' },
       el('span', { class: 'week-label', role: 'rowheader' }, w.label),

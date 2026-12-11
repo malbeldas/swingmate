@@ -148,7 +148,7 @@ function heroPhoto(db, item, search) {
   img.alt = item.title;
   link.href = `listing.html?id=${encodeURIComponent(item.id)}&${search}`;
   document.getElementById('hero-photo-title').textContent = item.title;
-  document.getElementById('hero-photo-line').textContent = `${item.suburb_name}, ${item.state} · $${item.weekly_price} a week`;
+  document.getElementById('hero-photo-line').textContent = `${item.suburb_name}, ${item.state} · $${item.weekly_price} / week`;
   link.hidden = false;
   link.closest('.hero-grid').classList.add('with-photo');
 }

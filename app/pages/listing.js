@@ -377,7 +377,7 @@ function messageBar(view, l) {
   if (old) old.replaceWith();
   barObserver?.disconnect();
   if (!view.messageBox) return;
-  const bar = el('div', { class: 'message-bar', id: 'message-bar' },
+  const bar = el('div', { class: 'message-bar', id: 'message-bar', role: 'region', 'aria-label': 'Message the host' },
     el('div', { class: 'stack-tight' },
       el('strong', {}, `$${l.weekly_price}`, el('span', { class: 'small text-2' }, ' / week')),
       el('span', { class: 'small text-2' }, BOX_TEXTS.barHint(Boolean(state.user)))),
