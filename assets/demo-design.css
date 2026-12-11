@@ -1,0 +1,70 @@
+/* Design demo only (demoDesign.html): devices drawn at their real size, so a proposal can be judged
+   at 375 × 667 or 768 × 1024 whatever screen it is opened on. Nothing here reaches the real screens. */
+.dv-case { display: flex; flex-direction: column; gap: var(--s-3); padding-top: var(--s-6); border-top: 1px solid var(--line); }
+.dv-case h3 { margin: 0; }
+.dv-compare { display: flex; gap: var(--s-6); overflow-x: auto; padding-bottom: var(--s-3); }
+.dv-shot { flex: none; margin: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.dv-shot > img { display: block; border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-card); }
+.dv-shot figcaption { font-size: var(--t-small); font-weight: 600; color: var(--text-2); }
+
+.dv-device { position: relative; overflow: hidden; background: var(--cream); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-card); color: var(--navy); }
+.dv-phone { width: 375px; height: 667px; }
+.dv-tablet { width: 768px; height: 1024px; }
+.dv-fold { position: absolute; left: 0; right: 0; bottom: 0; border-bottom: 2px dashed var(--amber-text); pointer-events: none; }
+
+.dv-header { display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--cream); }
+.dv-brand { display: inline-flex; align-items: center; gap: var(--s-2); }
+.dv-brand .wordmark { font-size: 20px; }
+.dv-auth { display: inline-flex; align-items: center; gap: var(--s-4); font-weight: 600; font-size: var(--t-small); }
+.dv-btn-sm { min-height: 40px; padding: 0 var(--s-4); }
+
+.dv-body { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); }
+.dv-body .eyebrow { margin: 0; }
+.dv-h1 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 34px; line-height: 38px; letter-spacing: -0.03em; }
+.dv-h1 .accent { color: var(--amber-ink); }
+.dv-h1-lg { font-size: 48px; line-height: 50px; letter-spacing: -0.04em; }
+.dv-h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--t-h2); line-height: var(--t-h2-lh); }
+.dv-lead { margin: 0; color: var(--text-2); }
+
+.dv-search { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); }
+.dv-search .field input, .dv-summary-form .field input { height: 48px; }
+.dv-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.dv-pick { gap: var(--s-2); padding: 0 var(--s-3); font-size: var(--t-small); }
+.dv-search-go { width: 100%; }
+
+.dv-photo { position: relative; border-radius: var(--r-md); overflow: hidden; aspect-ratio: 4 / 3; background: var(--sand); }
+.dv-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dv-tag { position: absolute; top: var(--s-2); left: var(--s-2); background: var(--white); }
+
+/* 2. The search folded into one line once there is a search. */
+.dv-summary { background: var(--white); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-card); }
+.dv-summary summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 56px; padding: var(--s-2) var(--s-4); cursor: pointer; list-style: none; }
+.dv-summary summary::-webkit-details-marker { display: none; }
+.dv-summary summary:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.dv-summary-text { display: flex; flex-direction: column; font-size: var(--t-small); line-height: var(--t-small-lh); }
+.dv-summary-text span { color: var(--text-2); }
+.dv-edit { font-weight: 600; font-size: var(--t-small); text-decoration: underline; text-underline-offset: 3px; }
+.dv-summary[open] .dv-edit { visibility: hidden; }
+.dv-summary-form { display: flex; flex-direction: column; gap: var(--s-3); padding: 0 var(--s-4) var(--s-4); }
+.dv-results-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-3); }
+.dv-filters { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--s-3); border: 1.5px solid var(--navy); border-radius: var(--r-pill); font-size: var(--t-small); font-weight: 600; }
+.dv-device .result-title { margin: 0; }
+
+/* 3. Tablet: search next to the photo. */
+.dv-tablet-hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: var(--s-6); align-items: start; padding: var(--s-8) var(--s-6); }
+.dv-tablet-copy { display: flex; flex-direction: column; gap: var(--s-4); }
+.dv-photo-tall { aspect-ratio: 3 / 4; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dv-summary-form { animation: dv-open 0.25s ease-out; }
+  @keyframes dv-open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+}
+.dv-device .result-card { grid-template-columns: minmax(0, 1fr); }
+.dv-device .result-photo { aspect-ratio: 4 / 3; min-height: 0; }
+.dv-compare-wide { flex-direction: column; }
+.dv-banner { margin: 0; background: var(--navy); color: var(--cream); text-align: center; font-size: var(--t-small); line-height: 28px; font-weight: 600; }
+.dv-tablet-more { grid-column: 1 / -1; display: flex; flex-direction: column; gap: var(--s-4); padding-top: var(--s-4); }
+.dv-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); }
+.dv-grid3 .result-body { padding: var(--s-3); }
+.dv-grid3 .result-title { margin: 0; font-size: var(--t-body); }
+.dv-tablet-copy .host-door { align-self: flex-start; }
