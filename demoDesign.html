@@ -12,10 +12,11 @@
   <link rel="preload" href="assets/fonts/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/tokens.css">
   <link rel="stylesheet" href="assets/base.css">
+  <link rel="stylesheet" href="assets/demo-design.css">
   <script type="module" src="app/pages/demo-design.js"></script>
 </head>
 <body>
-  <p class="soon-banner" role="note">Design demo · not part of SwingMate yet</p>
+  <p class="soon-banner" role="region" aria-label="Notice">Design demo · not part of SwingMate yet</p>
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="./" aria-label="SwingMate home">
@@ -64,6 +65,114 @@
             <span><span class="swatch clash" aria-hidden="true"></span>You need it, host home</span>
           </div>
         </figure>
+      </div>
+    </section>
+    <!-- Mobile proposals from the full validation (11 Dec 2026): what fits the first screen. Each one
+         shows today's screen next to the proposal, at the device's real size. Example data only
+         (BR-TRU-006): the photo is a CC0 Commons picture (scripts/uat/photos/CREDITS.md, bed-1). -->
+    <section class="section" id="mobile-proposals" aria-labelledby="mobile-title">
+      <div class="wrap stack">
+        <p class="micro eyebrow">Design demo · Mobile and tablet</p>
+        <h2 id="mobile-title">What fits on the first screen</h2>
+        <p class="lead">Three proposals from the full check of the site. On the left, the screen today; on the right, the proposal at the same size. The dashed line is where a phone of that size cuts the screen.</p>
+
+        <article class="dv-case" id="dv-home" aria-labelledby="dv-home-title">
+          <h3 id="dv-home-title">1. Home on a phone: search before you scroll</h3>
+          <p class="text-2">Today, at 375 × 667, the "Search homes" button and the photo sit below the fold. The proposal keeps the headline, shortens the lead to one line and folds dates and roster into two buttons. "Have a room?" moves to just under the photo.</p>
+          <div class="dv-compare">
+            <figure class="dv-shot"><img src="assets/demo/today-home-375.jpg" alt="Home today at 375 by 667: the search button is below the first screen" width="375" height="667"><figcaption>Today</figcaption></figure>
+            <figure class="dv-shot"><div class="dv-device dv-phone" data-height="667">
+              <p class="dv-banner">Coming soon · Pilot opening in Perth</p><div class="dv-header"><span class="dv-brand"><img src="assets/favicon.svg" alt="" width="32" height="32"><span class="wordmark">Swing<span class="mate">Mate</span></span></span><span class="dv-auth"><span class="dv-login">Log in</span><span class="btn btn-primary dv-btn-sm">Sign up</span></span></div>
+              <div class="dv-body dv-home-hero">
+                <p class="micro eyebrow">FIFO, DIDO &amp; BIBO · Perth first</p>
+                <p class="dv-h1">Different swings. <span class="accent">Same home.</span></p>
+                <p class="dv-lead">Rooms that are free on the nights you're in town.</p>
+                <div class="card dv-search">
+                  <label class="field">Location<input type="text" placeholder="Suburb or city" autocomplete="off"></label>
+                  <div class="dv-two">
+                    <button type="button" class="btn btn-secondary dv-pick"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Dates</button>
+                    <button type="button" class="btn btn-secondary dv-pick">14:7 roster</button>
+                  </div>
+                  <button type="button" class="btn btn-primary dv-search-go" id="dv-home-go">Search homes</button>
+                </div>
+                <div class="dv-photo" id="dv-home-photo"><img src="assets/demo/room-example.jpg" alt="" width="800" height="600"><span class="tag dv-tag">Example</span></div>
+              </div>
+              <span class="dv-fold" aria-hidden="true"></span>
+            </div><figcaption>Proposal</figcaption></figure>
+          </div>
+        </article>
+
+        <article class="dv-case" id="dv-results" aria-labelledby="dv-results-title">
+          <h3 id="dv-results-title">2. Results on a phone: the search folds into one line</h3>
+          <p class="text-2">Today the full search form takes the whole first screen, so no home shows. Once there is a search, the proposal folds it into a summary you tap to edit, and the first home shows right away.</p>
+          <div class="dv-compare">
+            <figure class="dv-shot"><img src="assets/demo/today-results-375.jpg" alt="Results today at 375 by 667: the form fills the screen and no home shows" width="375" height="667"><figcaption>Today</figcaption></figure>
+            <figure class="dv-shot"><div class="dv-device dv-phone" data-height="667">
+              <div class="dv-header"><span class="dv-brand"><img src="assets/favicon.svg" alt="" width="32" height="32"><span class="wordmark">Swing<span class="mate">Mate</span></span></span><span class="dv-auth"><span class="dv-login">Log in</span><span class="btn btn-primary dv-btn-sm">Sign up</span></span></div>
+              <div class="dv-body">
+                <details class="dv-summary">
+                  <summary><span class="dv-summary-text"><strong>Baldivis · 15 km</strong><span>18 Dec – 1 Jan · 14:7</span></span><span class="dv-edit">Edit</span></summary>
+                  <div class="dv-summary-form">
+                    <label class="field">Location<input type="text" value="Baldivis, WA" autocomplete="off"></label>
+                    <div class="dv-two">
+                      <button type="button" class="btn btn-secondary dv-pick"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>18 Dec – 1 Jan</button>
+                      <button type="button" class="btn btn-secondary dv-pick">14:7 roster</button>
+                    </div>
+                    <button type="button" class="btn btn-primary">Search homes</button>
+                  </div>
+                </details>
+                <div class="dv-results-head"><p class="dv-h2">3 homes fit your swing near Baldivis</p><span class="dv-filters">Filters</span></div>
+                <div class="result-card" id="dv-first-result">
+                  <div class="result-photo"><img src="assets/demo/room-example.jpg" alt="" width="800" height="600"></div>
+                  <div class="result-body stack-tight">
+                    <div class="result-top">
+                      <div class="stack-tight"><p class="result-title">Room in Baldivis</p><span class="small text-2">Baldivis, WA</span></div>
+                      <div class="result-price"><strong>$350</strong><span class="small text-2">/ week</span></div>
+                    </div>
+                    <span><span class="fit-badge">Great roster fit</span> <span class="tag">Example</span></span>
+                  </div>
+                </div>
+                <div class="result-card">
+                  <div class="result-photo"><img src="assets/demo/room-example.jpg" alt="" width="800" height="600" loading="lazy"></div>
+                </div>
+              </div>
+              <span class="dv-fold" aria-hidden="true"></span>
+            </div><figcaption>Proposal · tap the summary to open it</figcaption></figure>
+          </div>
+        </article>
+
+        <article class="dv-case" id="dv-tablet" aria-labelledby="dv-tablet-title">
+          <h3 id="dv-tablet-title">3. Home on a tablet: two columns from 768 px</h3>
+          <p class="text-2">Today, at 768 px, the hero is one long column: full-width fields and a huge photo at the end. The proposal puts the search next to the photo and the fields side by side.</p>
+          <div class="dv-compare dv-compare-wide">
+            <figure class="dv-shot"><img src="assets/demo/today-home-768.jpg" alt="Home today at 768 by 1024: one long column" width="768" height="1024"><figcaption>Today</figcaption></figure>
+            <figure class="dv-shot"><div class="dv-device dv-tablet" data-height="1024">
+              <p class="dv-banner">Coming soon · Pilot opening in Perth</p><div class="dv-header"><span class="dv-brand"><img src="assets/favicon.svg" alt="" width="32" height="32"><span class="wordmark">Swing<span class="mate">Mate</span></span></span><span class="dv-auth"><span class="dv-login">Log in</span><span class="btn btn-primary dv-btn-sm">Sign up</span></span></div>
+              <div class="dv-body dv-tablet-hero">
+                <div class="dv-tablet-copy">
+                  <p class="micro eyebrow">For FIFO, DIDO &amp; BIBO workers · Perth first</p>
+                  <p class="dv-h1 dv-h1-lg">Different swings. <span class="accent">Same home.</span></p>
+                  <p class="dv-lead">When you're home on R&amp;R, someone else is out on site. SwingMate shows rooms that are free on the nights you're in town.</p>
+                  <div class="card dv-search">
+                    <label class="field">Location<input type="text" placeholder="Suburb or city" autocomplete="off"></label>
+                    <div class="dv-two">
+                      <button type="button" class="btn btn-secondary dv-pick"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Dates</button>
+                      <button type="button" class="btn btn-secondary dv-pick">Add my roster</button>
+                    </div>
+                    <button type="button" class="btn btn-primary dv-search-go" id="dv-tablet-go">Search homes</button>
+                  </div>
+                  <span class="host-door"><span class="host-door-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-6 8 6"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/></svg></span><span class="host-door-text"><strong>Have a room?</strong> See what your empty nights are worth</span><span class="host-door-arrow" aria-hidden="true">→</span></span>
+                </div>
+                <div class="dv-photo dv-photo-tall"><img src="assets/demo/room-example.jpg" alt="" width="800" height="600"><span class="tag dv-tag">Example</span></div>
+                              <div class="dv-tablet-more">
+                  <div class="dv-results-head"><p class="dv-h2">Newest homes around Perth</p><span class="tag">Example</span></div>
+                  <div class="dv-grid3"><div class="home-card"><div class="result-photo"><img src="assets/demo/room-example.jpg" alt="" width="800" height="600" loading="lazy"></div><div class="result-body"><p class="result-title">Room in Baldivis</p><span class="small text-2">$350 / week</span></div></div><div class="home-card"><div class="result-photo"><img src="assets/demo/room-example.jpg" alt="" width="800" height="600" loading="lazy"></div><div class="result-body"><p class="result-title">Room in Rockingham</p><span class="small text-2">$350 / week</span></div></div><div class="home-card"><div class="result-photo"><img src="assets/demo/room-example.jpg" alt="" width="800" height="600" loading="lazy"></div><div class="result-body"><p class="result-title">Room in Mandurah</p><span class="small text-2">$350 / week</span></div></div></div>
+                </div>
+              </div>
+              <span class="dv-fold" aria-hidden="true"></span>
+            </div><figcaption>Proposal</figcaption></figure>
+          </div>
+        </article>
       </div>
     </section>
   </main>
