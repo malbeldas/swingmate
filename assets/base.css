@@ -948,7 +948,7 @@ button[aria-busy="true"]::before, label[aria-busy="true"]::before { content: '';
 .tour-pop[data-side='above'] .tour-arrow { bottom: -7px; }
 .tour-close { position: absolute; top: var(--s-1); right: var(--s-1); width: 40px; height: 40px; font-size: 24px; }
 .tour-body { gap: var(--s-1); padding-right: var(--s-6); }
-.tour-count { margin: 0; color: var(--amber-ink, var(--muted)); }
+.tour-count { margin: 0; color: var(--amber-text, var(--muted)); }
 .tour-title { font-size: var(--t-h3); line-height: var(--t-h3-lh); margin: 0; }
 .tour-body p { margin: 0; }
 .tour-body .cta-row { margin-top: var(--s-2); }
