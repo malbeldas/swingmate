@@ -148,7 +148,7 @@ function renderSwingDemo(today) {
 // The two ways in, each a walkthrough with a picture of every step.
 const TRACKS = {
   seek: () => walkthrough({
-    id: 'walk-seek', label: 'Looking for a place', headingLevel: 'h3',
+    id: 'walk-seek', label: 'Looking for a place', headingLevel: 'h2',
     steps: [
       { title: 'Add your roster', text: 'Search by suburb and add your dates or your roster. We work out the nights you sleep in town, including the night you fly home.', demo: rosterDemo,
         actions: () => [el('a', { class: 'btn btn-secondary btn-sm', href: '#your-nights' }, 'Try it with your roster')] },
@@ -157,7 +157,7 @@ const TRACKS = {
     ],
   }),
   host: () => walkthrough({
-    id: 'walk-host', label: 'Have a room to share', headingLevel: 'h3',
+    id: 'walk-host', label: 'Have a room to share', headingLevel: 'h2',
     steps: [
       { title: 'List your room', text: 'Add photos and a weekly price, and mark when it’s free, or let your own roster fill the calendar.', demo: hostCalendarDemo },
       { title: 'Verify and publish', text: 'Verify your email and mobile, check the preview, then publish. Your exact address is never shown.', demo: verifyDemo },
