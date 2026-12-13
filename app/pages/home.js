@@ -1,6 +1,6 @@
 import { addDays } from '../../core/dates.js';
 import { ROSTER_PATTERNS, rosterSummaryText } from '../../core/roster.js';
-import { parseHostPrice } from '../../core/hosting.js';
+import { WEEKS_PER_YEAR, formatMoney, parseHostPrice } from '../../core/hosting.js';
 import { writeHostPrice } from '../host-price.js';
 import { clearVisitorRoster, readVisitorRoster, writeVisitorRoster } from '../visitor-roster.js';
 import { openRosterPicker } from '../ui/roster-picker.js';
@@ -79,7 +79,15 @@ function initGuide(form) {
   const panels = { seek: document.getElementById('guide-seek'), host: document.getElementById('guide-host') };
   form.addEventListener('change', (e) => {
     if (e.target.name !== 'who') return;
-    for (const [who, panel] of Object.entries(panels)) panel.hidden = who !== e.target.value;
+    for (const [who, panel] of Object.entries(panels)) {
+      const off = who !== e.target.value;
+      panel.inert = off;
+      panel.classList.toggle('is-off', off);
+    }
+    // Hosts see their own picture in the photo slot, and the host door would only repeat the form.
+    form.closest('.hero-grid').classList.toggle('is-host', e.target.value === 'host');
+    document.getElementById('guide-title').textContent = e.target.value === 'host' ? 'Share your room' : 'Find your room';
+    document.getElementById('host-visual').hidden = e.target.value !== 'host';
   });
   const chips = [...document.querySelectorAll('#home-place-chips .chip')];
   const mark = () => chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.place === form.place.value)));
@@ -93,8 +101,21 @@ function initGuide(form) {
   mark();
   // The rent a host types waits for host.html and the wizard's price step (a number only).
   const price = document.getElementById('home-host-price');
-  price.addEventListener('input', () => { price.value = price.value.replace(/\D/g, ''); });
+  price.addEventListener('input', () => {
+    price.value = price.value.replace(/\D/g, '');
+    hostVisual(parseHostPrice(price.value));
+  });
   document.getElementById('guide-host-go').addEventListener('click', () => writeHostPrice(parseHostPrice(price.value)));
+}
+
+// The host picture: the year at the rent they typed, or at the placeholder's $300 marked "Example"
+// (BR-TRU-006: never a market figure of our own).
+const EXAMPLE_HOST_PRICE = 300;
+function hostVisual(typed) {
+  const price = typed ?? EXAMPLE_HOST_PRICE;
+  document.getElementById('host-visual-big').textContent = formatMoney(price * WEEKS_PER_YEAR);
+  document.getElementById('host-visual-unit').textContent = `a year at ${formatMoney(price)} a week`;
+  document.getElementById('host-visual-tag').hidden = typed != null;
 }
 
 // UC-001 step 3 and UC-002: the roster sits next to the place and dates. It is kept where the

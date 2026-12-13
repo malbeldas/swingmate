@@ -1306,7 +1306,37 @@ html.tour-open body { overflow: hidden; }
 .guide-q input[aria-invalid='true'] { border-color: var(--danger); }
 .guide-q .date-range-btn { height: 52px; }
 .guide-panel { display: flex; flex-direction: column; gap: var(--s-5); }
-.guide-panel[hidden] { display: none; }
+.guide-panel.is-off { display: none; }
+.guide-perks { list-style: none; margin: 0; padding: var(--s-4); display: flex; flex-direction: column; gap: var(--s-3); background: var(--cream); border-radius: var(--r-sm); font-size: var(--t-small); line-height: var(--t-small-lh); font-weight: 600; }
+.guide-perks li { display: flex; align-items: flex-start; gap: var(--s-2); }
+.guide-perks svg { flex: none; color: var(--teal); margin-top: 1px; }
+/* Tablet and up: both panels in one cell, so the card keeps the height of the longer one whatever
+   "I'm…" says, and nothing around it moves (Maxi, 13 Dec 2026). The other panel is inert. */
+@media (min-width: 768px) {
+  .guide-panels { display: grid; }
+  .guide-panels > .guide-panel { grid-area: 1 / 1; }
+  .guide-panels > .guide-panel.is-off { display: flex; visibility: hidden; }
+  #guide-host .guide-go { margin-top: auto; }
+}
+
+/* The host picture in the photo slot (Maxi, 13 Dec 2026). */
+.host-visual { display: flex; flex-direction: column; justify-content: center; gap: var(--s-3); min-width: 0; padding: var(--s-5); border-radius: var(--r-md); background: linear-gradient(135deg, var(--navy-ink) 0%, #23314d 100%); border: 1px solid rgb(250 246 239 / 14%); color: var(--cream); }
+.host-visual[hidden] { display: none; }
+.host-visual-head { display: flex; align-items: center; gap: var(--s-3); }
+.host-visual-head .micro { margin: 0; color: var(--amber); }
+.host-visual-head .tag { margin-left: auto; color: var(--line); border-color: var(--line); }
+.host-visual-icon { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: var(--amber); color: var(--navy); flex: none; }
+.host-visual-title { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 24px; line-height: 30px; letter-spacing: -0.01em; }
+.host-visual-figure { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); color: var(--line); }
+.host-visual-figure strong { font-family: var(--font-display); font-weight: 800; font-size: 48px; line-height: 52px; letter-spacing: -0.02em; color: var(--amber); }
+.host-visual-strip { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; }
+.host-visual-strip span { aspect-ratio: 1; max-height: 40px; border-radius: 6px; background: rgb(250 246 239 / 14%); }
+.host-visual-strip .on { background: var(--amber); }
+.host-visual-legend { margin: 0; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); font-size: var(--t-small); line-height: var(--t-small-lh); color: var(--line); }
+.host-visual-legend > span { display: inline-flex; align-items: center; gap: var(--s-2); }
+.host-visual-legend .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: rgb(250 246 239 / 14%); }
+.host-visual-legend .swatch.on { background: var(--amber); }
+.hero-grid.is-host .hero-photo, .hero-grid.is-host .host-door { display: none; }
 .guide-go { width: 100%; min-height: 52px; }
 .home-search.guide .home-find { align-self: flex-start; margin-top: calc(var(--s-2) * -1); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
@@ -1321,8 +1351,9 @@ html.tour-open body { overflow: hidden; }
   .hero-bleed .hero-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); grid-template-areas: 'copy form' 'proof form' 'more form'; column-gap: var(--s-8); row-gap: var(--s-6); }
   /* With the newest home (Maxi, 13 Dec 2026): the host door and the links go under the form and the
      photo grows to fill the left column, so both columns end at the same line, with no navy gap. */
-  .hero-bleed .hero-grid.with-photo { grid-template-areas: 'copy form' 'proof form' 'proof more'; grid-template-rows: auto 1fr auto; }
-  .hero-bleed .hero-grid.with-photo .hero-proof { align-self: stretch; }
+  .hero-bleed .hero-grid.with-photo, .hero-bleed .hero-grid.is-host { grid-template-areas: 'copy form' 'proof form' 'proof more'; grid-template-rows: auto 1fr auto; }
+  .hero-bleed .hero-grid.with-photo .hero-proof, .hero-bleed .hero-grid.is-host .hero-proof { align-self: stretch; }
+  .hero-bleed .hero-grid.is-host .host-visual { flex: 1 1 auto; }
   .hero-bleed .hero-grid.with-photo .hero-photo { flex: 1 1 auto; aspect-ratio: auto; min-height: 220px; }
   .hero-bleed .hero-grid.with-photo .hero-photo img { position: absolute; inset: 0; }
   .hero-bleed .hero-grid.with-photo .host-door { align-self: stretch; }
@@ -1360,3 +1391,10 @@ body.wide { --max: 1600px; }
 .guide-go.btn-cta { box-shadow: 0 0 0 4px rgb(230 138 75 / 35%); font-size: var(--t-body); gap: var(--s-2); }
 .guide-go .cta-arrow { transition: transform 0.2s; }
 @media (hover: hover) { .guide-go:hover .cta-arrow { transform: translateX(3px); } }
+
+/* The host picture fills the photo slot on big screens, so its type grows with it. */
+@media (min-width: 1024px) {
+  .hero-bleed .hero-grid.is-host .host-visual { gap: var(--s-5); padding: var(--s-8); }
+  .host-visual-title { font-size: 30px; line-height: 36px; }
+  .host-visual-figure strong { font-size: 64px; line-height: 68px; }
+}
