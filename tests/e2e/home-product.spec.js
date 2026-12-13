@@ -232,7 +232,11 @@ test('the header links are bigger and "For hosts" stands out in amber', async ({
   await page.goto('/');
   const hosts = page.locator('#nav-hosts');
   // Under 480 px the header keeps only Log in and Sign up next to the logo (layout.spec.js).
-  test.skip(page.viewportSize().width < 480, 'no links next to Log in and Sign up on phones');
+  if (page.viewportSize().width < 480) {
+    await expect(page.locator('.site-header .account')).toBeVisible();
+    await expect(hosts).toBeHidden();
+    return;
+  }
   await expect(hosts).toBeVisible();
   expect(await hosts.evaluate((a) => getComputedStyle(a).backgroundColor)).toBe('rgb(230, 138, 75)');
   if (page.viewportSize().width >= 768) {
