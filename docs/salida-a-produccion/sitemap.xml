@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sitemap de salida a producción (infrastructure.md §8, propuesta). Reemplaza a /sitemap.xml el
+     mismo día que se sacan los noindex de estas páginas, cuando estén los textos del abogado (Q-01).
+     Solo páginas públicas sin login: nada de cuenta, admin, mensajes, publicar, resultados ni avisos
+     individuales. Lo comprueba tests/unit/sitemap.test.js. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://swingmate.au/</loc></url>
+  <url><loc>https://swingmate.au/how-it-works.html</loc></url>
+  <url><loc>https://swingmate.au/host.html</loc></url>
+  <url><loc>https://swingmate.au/safety.html</loc></url>
+  <url><loc>https://swingmate.au/terms.html</loc></url>
+  <url><loc>https://swingmate.au/privacy.html</loc></url>
+</urlset>
