@@ -41,7 +41,7 @@
         <a href="how-it-works.html">How it works</a>
         <a href="host.html" id="nav-hosts">For hosts</a>
         <a class="nav-wide" href="#safety">Safety</a>
-        <a href="#faq">FAQ</a>
+        <a class="nav-wide" href="#faq">FAQ</a>
       </nav>
       <div class="account" id="account" hidden></div>
     </div>
@@ -160,6 +160,11 @@
         </div>
       </div>
     </section>
+
+    <!-- "I have a room" (Maxi, 13 Dec 2026): the rest of the home becomes the host landing. Its
+         sections come from host.html when someone first picks it (app/pages/home.js), so both pages
+         always say the same. -->
+    <div class="host-view" id="host-view" aria-live="polite"></div>
 
     <!-- The idea in one picture, right after the photo and the search (roster-first, V3 → V4, Maxi
          2 Dec 2026). An explainer labelled "Example": no names, prices or photos (BR-TRU-006). -->

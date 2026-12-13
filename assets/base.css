@@ -1094,9 +1094,9 @@ html.tour-open body { overflow: hidden; }
 /* Hero: the promise on the left, the calculator as a white card on the right. */
 .host-hero { padding: var(--s-8) 0 var(--s-12); }
 .host-hero-grid { display: grid; gap: var(--s-8); align-items: center; }
-.host-hero h1 { font-size: var(--t-display-2); line-height: var(--t-display-2-lh); letter-spacing: -0.035em; margin: 0; }
+.host-hero h1, .host-hero .host-view-title { font-weight: 800; font-size: var(--t-display-2); line-height: var(--t-display-2-lh); letter-spacing: -0.035em; margin: 0; }
 .host-h1-accent { display: inline; color: var(--navy); background: linear-gradient(transparent 66%, rgb(255 255 255 / 55%) 66%, rgb(255 255 255 / 55%) 90%, transparent 90%); }
-.host-hero h1 .host-h1-accent::before { content: ''; display: block; }
+.host-hero :is(h1, .host-view-title) .host-h1-accent::before { content: ''; display: block; }
 .host-hero .lead { max-width: 46ch; }
 .host-ticks { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); font-weight: 600; font-size: var(--t-small); }
 .host-ticks li { display: inline-flex; align-items: center; gap: var(--s-2); }
@@ -1114,7 +1114,7 @@ html.tour-open body { overflow: hidden; }
 @media (min-width: 1024px) {
   .host-hero { padding: var(--s-12) 0; }
   .host-hero-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: var(--s-12); }
-  .host-hero h1 { font-size: var(--t-display); line-height: var(--t-display-lh); letter-spacing: -0.04em; }
+  .host-hero h1, .host-hero .host-view-title { font-size: var(--t-display); line-height: var(--t-display-lh); letter-spacing: -0.04em; }
 }
 
 /* Benefits: four cards, an amber icon each. */
@@ -1398,3 +1398,21 @@ body.wide { --max: 1600px; }
   .host-visual-title { font-size: 30px; line-height: 36px; }
   .host-visual-figure strong { font-size: 64px; line-height: 68px; }
 }
+
+/* "I have a room" on the home (Maxi, 13 Dec 2026): the sections below the hero become host.html's. */
+.host-view { display: none; }
+main.is-host > section:not(.hero) { display: none; }
+main.is-host > .host-view { display: block; }
+
+/* Header links bigger, and "For hosts" in amber so the second way in stands out (Maxi, 13 Dec 2026). */
+.site-nav { font-size: 16px; line-height: 24px; gap: var(--s-5); align-items: center; }
+.site-nav #nav-hosts { background: var(--amber); color: var(--navy); padding: var(--s-2) var(--s-4); border-radius: var(--r-pill); }
+.site-nav #nav-hosts:hover { background: var(--amber-ink); color: var(--white); text-decoration: none; }
+.site-nav #nav-hosts:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+/* Until there is room for all four bigger links next to Log in and Sign up: the first two, smaller. */
+@media (max-width: 767px) {
+  .site-nav { font-size: var(--t-small); line-height: var(--t-small-lh); gap: var(--s-3); }
+  .site-nav .nav-wide { display: none; }
+  .site-nav #nav-hosts { padding: var(--s-1) var(--s-3); }
+}
+@media (max-width: 559px) { .site-nav a:not(#nav-hosts) { display: none; } }
