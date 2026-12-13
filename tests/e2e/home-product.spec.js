@@ -130,6 +130,9 @@ test('UC-001 step 3 with a session the home saves the roster to the account and 
 test('"Search homes" calls for attention, and stops for people who ask for reduced motion', async ({ page }) => {
   await page.goto('/');
   const cta = page.locator('#home-search').getByRole('button', { name: 'Search homes' });
+  // It pulses once it is on screen (13 Dec 2026), not while it waits below the fold.
+  await cta.scrollIntoViewIfNeeded();
+  await expect(cta).toHaveClass(/cta-on/);
   await expect(cta).toHaveCSS('animation-name', 'cta-ring');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(cta).toHaveCSS('animation-name', 'none');

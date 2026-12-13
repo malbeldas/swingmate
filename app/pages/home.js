@@ -247,6 +247,18 @@ function initMotion() {
   });
 }
 
+// The buttons that call for attention pulse once they are on screen, not while out of view.
+function initCtaPulse() {
+  const buttons = document.querySelectorAll('.cta-wait');
+  if (!('IntersectionObserver' in window)) return buttons.forEach((b) => b.classList.add('cta-on'));
+  const seen = new IntersectionObserver((entries) => entries.forEach((entry) => {
+    if (!entry.isIntersecting) return;
+    entry.target.classList.add('cta-on');
+    seen.unobserve(entry.target);
+  }), { threshold: 0.6 });
+  buttons.forEach((b) => seen.observe(b));
+}
+
 // Two opposite swings and the room between them, played with: move your swing a day at a time and
 // the fit says what it costs (BR-FIT-001, BR-FIT-002). Works without the database too.
 function initSwingDemo() {
@@ -254,6 +266,7 @@ function initSwingDemo() {
 }
 
 initSwingDemo();
+initCtaPulse();
 
 initMotion();
 initTracking();

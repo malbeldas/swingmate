@@ -1027,6 +1027,9 @@ html.tour-open body { overflow: hidden; }
   @media (hover: hover) { .btn-cta:hover, .btn-cta:hover::after { animation: none; } }
   /* The host pill calls the same way (Maxi, 3 Dec 2026), half a beat after "Search homes" so the two take turns. */
   .host-door.btn-cta, .host-door.btn-cta::after { animation-delay: 1.2s; }
+  /* On the home the pulses wait until the button is on screen (app/pages/home.js adds .cta-on),
+     so people see them instead of missing them below the fold. */
+  .cta-wait:not(.cta-on), .cta-wait:not(.cta-on)::after { animation: none; }
 }
 @keyframes cta-ring { 0% { box-shadow: 0 0 0 0 rgb(230 138 75 / 70%); } 70%, 100% { box-shadow: 0 0 0 12px rgb(230 138 75 / 0%); } }
 @keyframes cta-shine { 0%, 40% { transform: translateX(-100%); } 75%, 100% { transform: translateX(100%); } }
@@ -1329,3 +1332,19 @@ html.tour-open body { overflow: hidden; }
 .search-summary-text span { color: var(--text-2); }
 .search-summary-edit { flex: none; font-weight: 600; font-size: var(--t-small); text-decoration: underline; text-underline-offset: 3px; }
 .search-bar.is-folded { display: none; }
+
+/* Wide pages (the home, Maxi 13 Dec 2026): on big screens the content uses about three quarters
+   of the width, like the references, instead of a 1180 px column in the middle. */
+body.wide { --max: 1600px; }
+@media (min-width: 1280px) { body.wide { --gutter: clamp(32px, 5vw, 96px); } }
+@media (min-width: 1440px) {
+  body.wide .hero-bleed h1.display { font-size: 88px; line-height: 88px; }
+  body.wide .hero-bleed .lead { font-size: 20px; line-height: 30px; }
+  body.wide .hero-bleed .hero-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); }
+  body.wide .hero-bleed .hero-photo { aspect-ratio: 2 / 1; }
+}
+
+/* "Search homes" stands out in the white card: amber halo that stays after the pulses, and an arrow. */
+.guide-go.btn-cta { box-shadow: 0 0 0 4px rgb(230 138 75 / 35%); font-size: var(--t-body); gap: var(--s-2); }
+.guide-go .cta-arrow { transition: transform 0.2s; }
+@media (hover: hover) { .guide-go:hover .cta-arrow { transform: translateX(3px); } }
