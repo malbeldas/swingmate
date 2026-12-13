@@ -33,6 +33,13 @@ async function openFilters(page) {
   const filters = page.locator('#filters');
   if (!(await filters.evaluate((d) => d.open))) await filters.locator('summary').click();
 }
+// On phones the bar folds into one line once a search shows; open it before using its fields.
+async function openBar(page) {
+  await expect(page.locator('#results-heading')).toBeVisible();
+  const summary = page.locator('#search-summary');
+  if (await summary.isVisible()) await summary.click();
+  await expect(page.locator('#search-form')).toBeVisible();
+}
 const stay = `in=${perthDay(7)}&out=${perthDay(21)}`;
 
 test.beforeEach(async ({ page }, testInfo) => {
@@ -49,6 +56,7 @@ test('AC-001-5 only homes inside the radius show, and a wider radius brings more
   expect(shown).not.toContain(SEED.mandurah);
   expect(shown).not.toContain(SEED.karratha);
   expect(shown).not.toContain(SEED.draft);
+  await openBar(page);
   await expect(page.getByLabel('Radius')).toHaveValue('15');
 
   await page.getByLabel('Radius').selectOption('25');
@@ -157,6 +165,7 @@ test('UC-001 E3 a server error offers to try again and keeps the search', async 
 
 test('BR-SRC-001 with a roster and no dates the fit is by roster; dates then win', async ({ page }) => {
   await page.goto(`/search.html?place=${BALDIVIS}`);
+  await openBar(page);
   await page.getByRole('button', { name: 'Add my roster' }).click();
   await page.locator('#roster-picker').getByRole('button', { name: 'Save roster' }).click();
   await expect(page.locator('#roster-summary')).toHaveText(/^14:7 · next swing .+ · Edit$/);
@@ -298,6 +307,7 @@ test('"Search homes" calls for attention while the bar has changes not searched 
   await expect(cards(page).first()).toBeVisible();
   const submit = page.locator('#search-submit');
   await expect(submit).not.toHaveClass(/btn-cta/);
+  await openBar(page);
   await pickDates(page.locator('#search-form'), perthDay(7), perthDay(21));
   await expect(submit).toHaveClass(/btn-cta/);
   await expect(submit).toHaveCSS('animation-name', 'cta-ring');

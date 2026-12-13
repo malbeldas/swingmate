@@ -16,7 +16,8 @@ import { deleteOwnRoster, getOwnRoster, getSessionUser, onAuthChange, saveOwnRos
 import { clearVisitorRoster, readVisitorRoster, writeVisitorRoster } from '../visitor-roster.js';
 import { addDays, todayIn } from '../../core/dates.js';
 import { needFor } from '../../core/fit.js';
-import { rosterSummaryText } from '../../core/roster.js';
+import { rosterLabel, rosterSummaryText } from '../../core/roster.js';
+import { rangeText } from '../../core/date-range.js';
 import {
   TEXTS, cardTexts, cardWeeks, chosenRadius, defaultFilters, radiusOptions, readSearchParams,
   resultsHeading, resultsView, searchIssues, searchParamsFor, searchStart, widerRadius, withFit,
@@ -66,6 +67,7 @@ function startFirstVisit(pickRoster) {
   let done = false;
   try { done = localStorage.getItem(FIRST_VISIT_KEY) === '1'; } catch { /* storage off */ }
   if (done || tour) return;
+  unfoldSearch(); // the tour points at the bar's fields
   tour = startTour({
     id: 'first-visit',
     label: 'How SwingMate works',
@@ -97,6 +99,7 @@ function fillRadius() {
 
 function renderRosterButton() {
   document.getElementById('roster-summary').textContent = state.roster ? `${rosterSummaryText(state.roster, today())} · Edit` : 'Add my roster';
+  if (!document.getElementById('search-summary').hidden) foldSearch(); // the folded line says the new roster
 }
 
 function showError(id, text) {
@@ -150,6 +153,25 @@ async function submit(e) {
   }
 }
 
+// Phones only, and only for a real search (not the preloaded list): the bar folds into one line
+// that says what was searched, so the first home shows on the first screen.
+const PHONE = matchMedia('(max-width: 767px)');
+
+function foldSearch() {
+  const summary = document.getElementById('search-summary');
+  if (!PHONE.matches || state.featured || !state.place || !state.rows || tour) return unfoldSearch();
+  document.getElementById('search-summary-place').textContent = `${state.place.label} · ${state.radiusKm} km`;
+  const range = state.checkIn && state.checkOut ? rangeText({ start: state.checkIn, end: state.checkOut }) : null;
+  document.getElementById('search-summary-when').textContent = [range ?? 'Any dates', state.roster ? rosterLabel(state.roster) : null].filter(Boolean).join(' · ');
+  form.classList.add('is-folded');
+  summary.hidden = false;
+}
+
+function unfoldSearch() {
+  form.classList.remove('is-folded');
+  document.getElementById('search-summary').hidden = true;
+}
+
 async function runSearch() {
   const label = form.place.value;
   const placeId = label ? await resolveSuburb(label, known) : null;
@@ -173,6 +195,7 @@ async function runSearch() {
   state.checkOut = checkOut;
   history.replaceState(null, '', `?${searchParamsFor({ placeId, radiusKm: state.radiusKm, checkIn, checkOut })}`);
   await load();
+  foldSearch();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -422,6 +445,10 @@ async function init() {
   document.getElementById('clear-dates').addEventListener('click', () => { dates.set('', ''); submit(); });
   const pickRoster = () => openRosterPicker({ roster: state.roster, today: today(), onSave: storeRoster });
   document.getElementById('roster-btn').addEventListener('click', pickRoster);
+  document.getElementById('search-summary').addEventListener('click', () => {
+    unfoldSearch();
+    form.place.focus();
+  });
   filtersBox.addEventListener('change', readFilters);
   // Filters start open beside the list on wide screens and folded above it on phones.
   filtersBox.open = matchMedia('(min-width: 1024px)').matches;

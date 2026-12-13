@@ -6,7 +6,7 @@
 import { addDays, dayNumber, mod } from '../../core/dates.js';
 import { ROSTER_PATTERNS, cycleLength, makeRoster, nightKind, neededBlocks, neededNights } from '../../core/roster.js';
 import { HORIZON_NIGHTS, cardLine, computeFit, fitLabel } from '../../core/fit.js';
-import { swingRows } from '../ui/swing-demo.js';
+import { swingPlayer } from '../ui/swing-demo.js';
 import { writeVisitorRoster } from '../visitor-roster.js';
 import { initAccountMenu } from '../ui/account-menu.js';
 import { el } from '../ui/dom.js';
@@ -142,7 +142,8 @@ function initCalculator(today) {
 }
 
 function renderSwingDemo(today) {
-  document.getElementById('swing-rows').replaceChildren(...swingRows(today));
+  // The idea played with: a roster and a slider, the real fit label (BR-ROS-002, BR-FIT-002).
+  swingPlayer(document.getElementById('swing-demo'), { today, days: 28, patterns: true });
 }
 
 // The two ways in, each a walkthrough with a picture of every step.
