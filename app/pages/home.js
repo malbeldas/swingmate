@@ -12,6 +12,7 @@ import { el } from '../ui/dom.js';
 import { BUSY_LABELS, setBusy } from '../ui/busy.js';
 import { attachDateRange } from '../ui/date-range.js';
 import { startTour } from '../ui/tour.js';
+import { initHostLanding } from '../ui/host-landing.js';
 import { playCells, reveal } from '../ui/motion.js';
 import { swingPlayer } from '../ui/swing-demo.js';
 import { attachSuburbList, getPlace, resolveSuburb } from '../suburbs.js';
@@ -88,6 +89,7 @@ function initGuide(form) {
     form.closest('.hero-grid').classList.toggle('is-host', e.target.value === 'host');
     document.getElementById('guide-title').textContent = e.target.value === 'host' ? 'Share your room' : 'Find your room';
     document.getElementById('host-visual').hidden = e.target.value !== 'host';
+    showHostView(e.target.value === 'host');
   });
   const chips = [...document.querySelectorAll('#home-place-chips .chip')];
   const mark = () => chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.place === form.place.value)));
@@ -105,7 +107,50 @@ function initGuide(form) {
     price.value = price.value.replace(/\D/g, '');
     hostVisual(parseHostPrice(price.value));
   });
-  document.getElementById('guide-host-go').addEventListener('click', () => writeHostPrice(parseHostPrice(price.value)));
+  document.getElementById('guide-host-go').addEventListener('click', (e) => {
+    writeHostPrice(parseHostPrice(price.value));
+    // With the host sections on the home, the calculator is right below: go there, same rent.
+    const calc = document.getElementById('host-calc');
+    if (!calc || !document.querySelector('main').classList.contains('is-host')) return;
+    e.preventDefault();
+    const hostPrice = document.querySelector('#host-form [name=price]');
+    if (parseHostPrice(price.value) != null) {
+      hostPrice.value = price.value;
+      hostPrice.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    calc.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+}
+
+// "I have a room" turns the rest of the home into the host landing (Maxi, 13 Dec 2026). The sections
+// are read once from host.html, so the two never drift apart; its h1 becomes an h2 here (the home
+// keeps one h1). If host.html can't be read, the home stays as it is and the button still goes there.
+let hostView = null;
+async function loadHostView() {
+  const response = await fetch('host.html', { credentials: 'same-origin' });
+  if (!response.ok) throw new Error(`host.html ${response.status}`);
+  const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+  const sections = [...doc.querySelectorAll('main > section')];
+  for (const h1 of doc.querySelectorAll('main h1')) {
+    const h2 = doc.createElement('h2');
+    h2.className = 'host-view-title';
+    h2.append(...h1.childNodes);
+    h1.replaceWith(h2);
+  }
+  const view = document.getElementById('host-view');
+  view.replaceChildren(...sections.map((section) => document.adoptNode(section)));
+  initHostLanding();
+}
+
+async function showHostView(on) {
+  const main = document.querySelector('main');
+  if (on) {
+    hostView ??= loadHostView().catch((error) => { hostView = null; throw error; });
+    try { await hostView; } catch { return; }
+  }
+  // The choice may have changed while host.html was loading.
+  const isHost = document.querySelector('#home-search [name=who]:checked')?.value === 'host';
+  main.classList.toggle('is-host', isHost);
 }
 
 // The host picture: the year at the rent they typed, or at the placeholder's $300 marked "Example"

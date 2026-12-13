@@ -196,8 +196,44 @@ test('UC-001 the home hero runs edge to edge, the popular places fill the search
   await expect(page.locator('#host-visual-big')).toHaveText('$16,640');
   await expect(page.locator('#host-visual-unit')).toHaveText('a year at $320 a week');
   await expect(page.locator('#host-visual-tag')).toBeHidden();
+  // With the host sections on the home, the button goes to the calculator below, same rent.
   await form.getByRole('link', { name: 'See what your empty nights are worth' }).click();
-  await expect(page).toHaveURL(/host\.html/);
-  await expect(page.locator('input[name=price]')).toHaveValue('320');
+  await expect(page.locator('#host-form [name=price]')).toHaveValue('320');
   expect(errors).toEqual([]);
+});
+
+test('UC-001 "I have a room" turns the rest of the home into the host landing, and back', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  const form = page.locator('#home-search');
+  await expect(page.locator('#opposite')).toBeVisible();
+  await form.getByText('I have a room').click();
+  // Maxi, 13 Dec 2026: the same sections as host.html, with the home keeping its one h1.
+  await expect(page.locator('#host-view #host-calc')).toBeVisible();
+  await expect(page.locator('#host-view h2.host-view-title')).toContainText('Turn your empty swing nights');
+  await expect(page.locator('h1')).toHaveCount(1);
+  await expect(page.locator('#opposite')).toBeHidden();
+  await expect(page.locator('#faq')).toBeHidden();
+  await expect(page.locator('#host-stat')).not.toBeEmpty();
+  // The rent typed in the hero goes to the calculator below, without leaving the home.
+  await form.getByLabel('Rent per week (AUD)').fill('250');
+  await form.getByRole('link', { name: 'See what your empty nights are worth' }).click();
+  await expect(page).toHaveURL(/\/(index\.html)?$/);
+  await expect(page.locator('#host-form [name=price]')).toHaveValue('250');
+  await expect(page.locator('#host-stat')).toContainText('$13,000');
+  await form.getByText('Looking for a room').click();
+  await expect(page.locator('#host-view')).toBeHidden();
+  await expect(page.locator('#opposite')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('the header links are bigger and "For hosts" stands out in amber', async ({ page }) => {
+  await page.goto('/');
+  const hosts = page.locator('#nav-hosts');
+  await expect(hosts).toBeVisible();
+  expect(await hosts.evaluate((a) => getComputedStyle(a).backgroundColor)).toBe('rgb(230, 138, 75)');
+  if (page.viewportSize().width >= 768) {
+    expect(await page.locator('.site-nav a').first().evaluate((a) => getComputedStyle(a).fontSize)).toBe('16px');
+  }
 });
