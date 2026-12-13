@@ -64,7 +64,7 @@ test('coming soon: indexable, with share tags and a way to follow the launch', a
 test('UC-001 how it works explains sharing with two opposite swings and the room between them', async ({ page }, testInfo) => {
   await page.goto('/how-it-works.html');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Different swings. Same home.');
-  const rows = page.locator('#swing-rows .swing-row');
+  const rows = page.locator('#swing-demo .swing-row');
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0).locator('.swing-cell')).toHaveCount(28);
   // The room is the visitor's exactly on the nights the host is on site.

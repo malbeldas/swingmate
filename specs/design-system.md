@@ -108,6 +108,7 @@ Las fuentes se sirven desde `assets/fonts/` (sin Google Fonts en runtime, `engin
 - **Roster:** "Away" `--navy`, "Home" `--amber`.
 - **Etiquetas de fit:** great → fondo `--teal-soft`, texto `--teal-ink`; good → `#E6F1EF` / `--teal-ink`; partial → `--peach-soft` / `--peach-ink`.
 - **Fechas siempre visibles:** cada semana de la tira lleva su fecha de inicio y cada celda su `title` con fecha y estado (DEC-008).
+- **Campo de fechas:** un botón de 48 px con ícono de calendario y el texto "7 – 21 Dec · 14 nights"; abre un calendario donde el primer toque es la entrada y el segundo la salida. Extremos en círculo navy, días entre medio en `--sand`.
 
 ## 8. Prohibido
 

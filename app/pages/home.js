@@ -1,5 +1,7 @@
 import { addDays } from '../../core/dates.js';
-import { rosterSummaryText } from '../../core/roster.js';
+import { ROSTER_PATTERNS, rosterSummaryText } from '../../core/roster.js';
+import { parseHostPrice } from '../../core/hosting.js';
+import { writeHostPrice } from '../host-price.js';
 import { clearVisitorRoster, readVisitorRoster, writeVisitorRoster } from '../visitor-roster.js';
 import { openRosterPicker } from '../ui/roster-picker.js';
 import { deleteOwnRoster, getOwnRoster, getSessionUser, onAuthChange, saveOwnRoster } from '../session.js';
@@ -7,10 +9,11 @@ import { initAnalytics, track } from '../analytics.js';
 import { initAccountMenu } from '../ui/account-menu.js';
 import { getClient } from '../db.js';
 import { el } from '../ui/dom.js';
+import { BUSY_LABELS, setBusy } from '../ui/busy.js';
 import { attachDateRange } from '../ui/date-range.js';
 import { startTour } from '../ui/tour.js';
 import { playCells, reveal } from '../ui/motion.js';
-import { swingRows } from '../ui/swing-demo.js';
+import { swingPlayer } from '../ui/swing-demo.js';
 import { attachSuburbList, getPlace, resolveSuburb } from '../suburbs.js';
 import {
   BATHROOM_LABELS, PLACE_TYPE_LABELS, TEXTS, chosenRadius, searchIssues, searchParamsFor,
@@ -47,8 +50,13 @@ function initSearch(today) {
   // One calendar for check-in and check-out (Maxi, 9 Dec 2026). The start can be up to 12 months ahead (BR-SRC-001).
   const dates = attachDateRange(document.getElementById('home-dates'), { title: 'Your dates', min: today, max: addDays(today, 365) });
   const show = (id, text) => { const box = document.getElementById(id); box.textContent = text; box.hidden = !text; };
+  const submitButton = form.querySelector('button[type=submit]');
+  // Back to the home from the results, the browser can bring the page back with the button waiting.
+  window.addEventListener('pageshow', (e) => { if (e.persisted) setBusy(submitButton, false); });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    // The place lookup and then the next page take a moment: the button says so meanwhile.
+    setBusy(submitButton, true, BUSY_LABELS.searching);
     const placeId = form.place.value ? await resolveSuburb(form.place.value, known) : null;
     const checkIn = form.checkIn.value || null;
     const checkOut = form.checkOut.value || null;
@@ -57,20 +65,64 @@ function initSearch(today) {
     show('home-place-error', issues.includes('place') ? TEXTS.chooseLocation : '');
     dates.setInvalid(issues.includes('checkIn') || issues.includes('checkOut'));
     show('home-dates-error', issues.includes('checkIn') ? TEXTS.checkIn : issues.includes('checkOut') ? TEXTS.checkOut : '');
-    if (issues.length) return; // UC-001 E1/E2
+    if (issues.length) return setBusy(submitButton, false); // UC-001 E1/E2
     location.href = `search.html?${searchParamsFor({ placeId, checkIn, checkOut })}`;
   });
+  initGuide(form);
   initRosterField(today);
   form.hidden = false;
+}
+
+// The guided form (Maxi, 13 Dec 2026): "I'm…" switches between the questions for people who need a
+// room and for hosts, and the popular places fill the place in one tap.
+function initGuide(form) {
+  const panels = { seek: document.getElementById('guide-seek'), host: document.getElementById('guide-host') };
+  form.addEventListener('change', (e) => {
+    if (e.target.name !== 'who') return;
+    for (const [who, panel] of Object.entries(panels)) panel.hidden = who !== e.target.value;
+  });
+  const chips = [...document.querySelectorAll('#home-place-chips .chip')];
+  const mark = () => chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.place === form.place.value)));
+  chips.forEach((chip) => chip.addEventListener('click', () => {
+    form.place.value = chip.dataset.place;
+    form.place.removeAttribute('aria-invalid');
+    document.getElementById('home-place-error').hidden = true;
+    mark();
+  }));
+  form.place.addEventListener('input', mark);
+  mark();
+  // The rent a host types waits for host.html and the wizard's price step (a number only).
+  const price = document.getElementById('home-host-price');
+  price.addEventListener('input', () => { price.value = price.value.replace(/\D/g, ''); });
+  document.getElementById('guide-host-go').addEventListener('click', () => writeHostPrice(parseHostPrice(price.value)));
 }
 
 // UC-001 step 3 and UC-002: the roster sits next to the place and dates. It is kept where the
 // results page reads it: the person's saved roster (P-05) or, for a visitor, this tab (BR-ROS-006).
 async function initRosterField(today) {
   const summary = document.getElementById('home-roster-summary');
+  const button = document.getElementById('home-roster-btn');
+  const box = document.getElementById('home-roster-chips');
   let user = (await getSessionUser()).data;
   let roster = null;
-  const render = () => { summary.textContent = roster ? `${rosterSummaryText(roster, today)} · Edit` : 'Add my roster'; };
+  // BR-ROS-002: the usual rosters as chips; "Other" for any days on and off. A chip opens the
+  // roster sheet on that pattern, to pick when the swing starts.
+  const patternOf = (r) => (r ? ROSTER_PATTERNS.find((p) => p.daysOn === r.daysOn && p.daysOff === r.daysOff)?.label ?? 'Other' : null);
+  const chips = [...ROSTER_PATTERNS.map((p) => p.label), 'Other'].map((label) => el('button', {
+    type: 'button', class: 'chip', 'aria-pressed': 'false', 'aria-label': label === 'Other' ? 'Other roster' : `${label} roster`,
+    onclick: () => {
+      const preset = ROSTER_PATTERNS.find((p) => p.label === label);
+      const start = patternOf(roster) === label ? roster : preset ? { daysOn: preset.daysOn, daysOff: preset.daysOff } : { daysOn: '', daysOff: '' };
+      openRosterPicker({ roster: start, today, onSave: save });
+    },
+  }, label));
+  box.replaceChildren(...chips);
+  const render = () => {
+    const current = patternOf(roster);
+    chips.forEach((c) => c.setAttribute('aria-pressed', String(c.textContent === current)));
+    summary.textContent = roster ? `${rosterSummaryText(roster, today)} · Edit` : '';
+    button.hidden = !roster;
+  };
   const load = async () => {
     roster = user ? (await getOwnRoster(user.id)).data : readVisitorRoster();
     render();
@@ -95,7 +147,7 @@ async function initRosterField(today) {
     if (event === 'SIGNED_IN' && who?.id !== user?.id) { user = who; load(); }
     if (event === 'SIGNED_OUT' && user) { user = null; load(); }
   });
-  document.getElementById('home-roster-btn').addEventListener('click', () => openRosterPicker({ roster, today, onSave: save }));
+  button.addEventListener('click', () => openRosterPicker({ roster, today, onSave: save }));
 }
 
 function homeCard(db, item, search) {
@@ -142,7 +194,7 @@ function heroPhoto(db, item, search) {
   img.alt = item.title;
   link.href = `listing.html?id=${encodeURIComponent(item.id)}&${search}`;
   document.getElementById('hero-photo-title').textContent = item.title;
-  document.getElementById('hero-photo-line').textContent = `${item.suburb_name}, ${item.state} · $${item.weekly_price} a week`;
+  document.getElementById('hero-photo-line').textContent = `${item.suburb_name}, ${item.state} · $${item.weekly_price} / week`;
   link.hidden = false;
   link.closest('.hero-grid').classList.add('with-photo');
 }
@@ -195,12 +247,26 @@ function initMotion() {
   });
 }
 
-// Two opposite swings and the room between them (V3 → V4): works without the database too.
+// The buttons that call for attention pulse once they are on screen, not while out of view.
+function initCtaPulse() {
+  const buttons = document.querySelectorAll('.cta-wait');
+  if (!('IntersectionObserver' in window)) return buttons.forEach((b) => b.classList.add('cta-on'));
+  const seen = new IntersectionObserver((entries) => entries.forEach((entry) => {
+    if (!entry.isIntersecting) return;
+    entry.target.classList.add('cta-on');
+    seen.unobserve(entry.target);
+  }), { threshold: 0.6 });
+  buttons.forEach((b) => seen.observe(b));
+}
+
+// Two opposite swings and the room between them, played with: move your swing a day at a time and
+// the fit says what it costs (BR-FIT-001, BR-FIT-002). Works without the database too.
 function initSwingDemo() {
-  document.getElementById('home-swing-rows').replaceChildren(...swingRows(todayInPerth(), 14));
+  swingPlayer(document.getElementById('home-swing'), { today: todayInPerth(), days: 14 });
 }
 
 initSwingDemo();
+initCtaPulse();
 
 initMotion();
 initTracking();

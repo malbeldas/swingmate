@@ -48,7 +48,7 @@ export function nightPicker({ listing, today, onToggle, id = 'night-picker' }) {
     }
     box.replaceChildren(
       el('div', { class: 'weeks night-picker', role: 'table', 'aria-label': 'Availability, next 12 weeks' },
-        el('div', { class: 'week head', role: 'row' }, el('span', { role: 'columnheader' }),
+        el('div', { class: 'week head', role: 'row' }, el('span', { role: 'columnheader' }, el('span', { class: 'visually-hidden' }, 'Week')),
           ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => el('span', { role: 'columnheader' }, d))),
         weeks),
       el('div', { class: 'legend' },

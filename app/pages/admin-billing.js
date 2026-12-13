@@ -52,7 +52,7 @@ export function createBilling(rerender) {
       d && s.confirm && el('div', { class: 'stack-tight' },
         el('p', { class: 'notice', id: 'billing-confirm-text' }, on ? BILLING_TEXTS.confirmOff : BILLING_TEXTS.confirmOn),
         el('div', { class: 'cta-row' },
-          el('button', { type: 'button', class: 'btn btn-primary btn-sm', id: 'billing-confirm', disabled: s.busy, onclick: () => setMode(next) }, BILLING_TEXTS.confirm),
+          el('button', { type: 'button', class: 'btn btn-primary btn-sm', id: 'billing-confirm', disabled: s.busy, 'aria-busy': s.busy && 'true', onclick: () => setMode(next) }, BILLING_TEXTS.confirm),
           el('button', { type: 'button', class: 'btn-text', onclick: () => { s.confirm = false; rerender('#billing-toggle'); } }, 'Cancel'))));
   }
 

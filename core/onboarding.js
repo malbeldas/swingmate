@@ -2,6 +2,7 @@
 // Pure: the page draws what these return. Nights and kinds come from roster.js (BR-ROS-003).
 import { addDays, formatRange, isIsoDate, weekdayIndex } from './dates.js';
 import { cycleLength, makeRoster, neededBlocks, nightKind } from './roster.js';
+import { computeFit } from './fit.js';
 
 export const FIND_STEPS = ['roster', 'start', 'place'];
 
@@ -87,4 +88,35 @@ export function oppositeSwingDemo(from, days = 28) {
     const youKind = nightKind(you, date);
     return { date, day: Number(date.slice(8, 10)), host: hostKind, you: youKind, room: hostKind === 'away' && youKind !== 'away' ? 'yours' : 'host' };
   });
+}
+
+// "One home. Two swings." (Maxi + Tomás, 10 Dec 2026): the same picture, played with. A host on
+// `daysOn:daysOff` and a seeker on the same roster `shift` days off the perfect opposite (0 is the
+// seeker flying home the day the host flies out). The room row says, night by night, whether the
+// room is the seeker's ('yours'), needed while the host is home ('clash') or not needed ('host').
+// The fit is the real one (BR-FIT-001) over the nights shown, so the explainer never promises more
+// than the search would; it is still an example with no names, prices or photos (BR-TRU-006).
+export function swingPlay(from, days, { daysOn = 7, daysOff = 7, shift = 0 } = {}) {
+  const hostAnchor = addDays(from, -4);
+  const host = makeRoster({ daysOn, daysOff, anchor: hostAnchor, fliesHomeLastDay: false, fliesOutFirstDay: true });
+  const you = makeRoster({ daysOn, daysOff, anchor: addDays(hostAnchor, daysOn + shift), fliesHomeLastDay: false, fliesOutFirstDay: true });
+  const cells = Array.from({ length: days }, (_, i) => {
+    const date = addDays(from, i);
+    const hostKind = nightKind(host, date);
+    const youKind = nightKind(you, date);
+    const needed = youKind !== 'away';
+    const room = !needed ? 'host' : hostKind === 'away' ? 'yours' : 'clash';
+    return { date, day: Number(date.slice(8, 10)), host: hostKind, you: youKind, room };
+  });
+  const nights = cells.filter((c) => c.room !== 'host').map((c) => c.date);
+  const availability = cells.map((c) => (c.host === 'away' ? '1' : '0')).join('');
+  const fit = computeFit(nights, availability, from);
+  return { cells, fit: { fitClass: fit.fitClass, needed: fit.needed, free: fit.free } };
+}
+
+// The shift as people say it: "Your swing starts on time", "2 days later", "1 day earlier".
+export function shiftText(shift) {
+  if (!shift) return 'Opposite swing, to the day';
+  const n = Math.abs(shift);
+  return `Your swing ${n} ${n === 1 ? 'day' : 'days'} ${shift > 0 ? 'later' : 'earlier'}`;
 }

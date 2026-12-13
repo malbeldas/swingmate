@@ -8,7 +8,7 @@ import { TEXTS } from '../../core/detail.js';
 export function gallery(l, db) {
   const photos = l.photos ?? [];
   if (!photos.length) return el('div', { class: 'gallery empty' }, el('span', { class: 'small' }, 'No photos yet'));
-  return el('div', { class: 'gallery', role: 'list', 'aria-label': `${photos.length} photos` },
+  return el('div', { class: 'gallery', role: 'list', tabindex: '0', 'aria-label': `${photos.length} photos` },
     photos.map((p, i) => {
       const item = el('div', { class: 'gallery-item', role: 'listitem' });
       const img = el('img', {
@@ -28,7 +28,7 @@ export function calendar(view, need) {
       el('h2', { id: 'calendar-title' }, 'Availability · next 12 weeks'),
       el('span', { class: 'small text-2', id: 'calendar-updated' }, view.calendarText)),
     el('div', { class: 'weeks card-weeks', role: 'table', 'aria-label': 'Availability by week' },
-      el('div', { class: 'week head', role: 'row' }, el('span', { role: 'columnheader' }),
+      el('div', { class: 'week head', role: 'row' }, el('span', { role: 'columnheader' }, el('span', { class: 'visually-hidden' }, 'Week')),
         ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => el('span', { role: 'columnheader' }, d))),
       view.weeks.map((w) => el('div', { class: 'week', role: 'row' },
         el('span', { class: 'week-label', role: 'rowheader' }, w.label),

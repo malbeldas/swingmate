@@ -28,6 +28,12 @@
   <main class="section search-page">
     <div class="wrap stack">
 
+      <!-- Phones: once there is a search, the bar folds into this one line so the first home shows
+           on the first screen (full validation, 11 Dec 2026). Tapping it opens the bar again. -->
+      <button type="button" class="search-summary card" id="search-summary" aria-controls="search-form" aria-expanded="false" hidden>
+        <span class="search-summary-text"><strong id="search-summary-place"></strong><span id="search-summary-when"></span></span>
+        <span class="search-summary-edit">Edit</span>
+      </button>
       <form class="search-bar card" id="search-form" novalidate>
         <div class="search-place stack-tight">
           <label class="field">Location

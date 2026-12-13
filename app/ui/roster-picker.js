@@ -3,6 +3,7 @@
 // onSave(roster) with a roster, or onSave(null) for "No fixed roster" (BR-ROS-005).
 import { MAX_DAYS, MIN_DAYS, ROSTER_PATTERNS, makeRoster, rosterLabel, rosterWeeks, validateRoster } from '../../core/roster.js';
 import { addDays, mondayOf } from '../../core/dates.js';
+import { BUSY_LABELS, busyClick } from './busy.js';
 
 const PREVIEW_WEEKS = 4;
 const OTHER = 'other';
@@ -30,7 +31,7 @@ function el(tag, attrs = {}, ...children) {
 
 export function weekGrid(weeks, { compact = false } = {}) {
   return el('div', { class: `weeks${compact ? ' compact' : ''}`, role: 'table', 'aria-label': 'Your roster by week' },
-    compact ? null : el('div', { class: 'week head', role: 'row' }, el('span', { role: 'columnheader' }),
+    compact ? null : el('div', { class: 'week head', role: 'row' }, el('span', { role: 'columnheader' }, el('span', { class: 'visually-hidden' }, 'Week')),
       ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => el('span', { role: 'columnheader' }, d))),
     weeks.map((w) => el('div', { class: 'week', role: 'row' },
       el('span', { class: 'week-label', role: 'rowheader' }, w.label),
@@ -101,7 +102,7 @@ function render() {
     el('span', { class: 'hint' }, 'Hosts only see your pattern, never your site or employer. You can change it any time.'),
     el('div', { class: 'cta-row' },
       el('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: () => dialog.close() }, 'Cancel'),
-      el('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: save }, 'Save roster')),
+      el('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: busyClick(save, BUSY_LABELS.saving) }, 'Save roster')),
   );
   body.replaceChildren(...parts);
   renderPreview();

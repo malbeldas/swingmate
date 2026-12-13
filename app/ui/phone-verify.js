@@ -47,6 +47,7 @@ export function phoneVerifyForm({ submitLabel = PHONE_TEXTS.verify, onVerified =
   // UC-021 A1: the button counts down to "Send again" after each code.
   const tick = () => {
     const left = resendIn(sentAt);
+    sendBtn.removeAttribute('aria-busy');
     sendBtn.disabled = left > 0;
     sendBtn.textContent = left > 0 ? PHONE_TEXTS.sendAgainIn(left) : (sentAt ? PHONE_TEXTS.sendAgain : PHONE_TEXTS.send);
     if (left <= 0 && timer) {
@@ -63,6 +64,7 @@ export function phoneVerifyForm({ submitLabel = PHONE_TEXTS.verify, onVerified =
       return mobile.focus();
     }
     sendBtn.disabled = true;
+    sendBtn.setAttribute('aria-busy', 'true');
     sendBtn.textContent = PHONE_TEXTS.sending;
     const db = await getClient();
     const { data: check, error: checkError } = await db.rpc('phone_code_check', { p_phone: e164 });
@@ -95,8 +97,9 @@ export function phoneVerifyForm({ submitLabel = PHONE_TEXTS.verify, onVerified =
       return code.focus();
     }
     verifyBtn.disabled = true;
+    verifyBtn.setAttribute('aria-busy', 'true');
     verifyBtn.textContent = PHONE_TEXTS.checking;
-    const done = () => { verifyBtn.disabled = false; verifyBtn.textContent = submitLabel; };
+    const done = () => { verifyBtn.disabled = false; verifyBtn.removeAttribute('aria-busy'); verifyBtn.textContent = submitLabel; };
     const db = await getClient();
     // AC-021-2: a wrong code counts; the fifth locks verification for an hour.
     const { data, error: fnError } = await db.functions.invoke('phone-verify', { body: { phone: number, code: token } });

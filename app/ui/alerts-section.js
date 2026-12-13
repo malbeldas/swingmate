@@ -2,6 +2,7 @@
 // Pause or Resume, Renew (90 more days, BR-MAIL-004) and Delete. At most 5 on (UC-006 E1).
 import { getClient } from '../db.js';
 import { el } from './dom.js';
+import { BUSY_LABELS, busyClick } from './busy.js';
 import { ALERT_TEXTS as T, alertFilters, alertLabel, alertStatus, alertStatusLine } from '../../core/alerts.js';
 import { todayIn } from '../../core/dates.js';
 
@@ -38,27 +39,27 @@ export function alertsSection(ctx) {
 
     const pause = el('button', {
       type: 'button', class: 'btn btn-secondary btn-sm', 'data-action': alert.paused ? 'resume' : 'pause',
-      onclick: async () => {
+      onclick: busyClick(async () => {
         const { error: saveError } = await db.from('search_alerts').update({ paused: !alert.paused }).eq('id', alert.id);
         if (saveError) return fail(saveError.code === 'P0001' ? 'limit' : 'failed');
         return reload();
-      },
+      }),
     }, alert.paused ? T.resume : T.pause);
     const renew = el('button', {
       type: 'button', class: 'btn btn-secondary btn-sm', 'data-action': 'renew',
-      onclick: async () => {
+      onclick: busyClick(async () => {
         const { data, error: renewError } = await db.rpc('renew_alert', { p_alert_id: alert.id });
         if (renewError || !data?.ok) return fail(data?.reason);
         return reload();
-      },
+      }),
     }, T.renew);
     const remove = el('button', {
       type: 'button', class: 'btn-text place-remove', 'data-action': 'delete',
-      onclick: async () => {
+      onclick: busyClick(async () => {
         const { error: deleteError } = await db.from('search_alerts').delete().eq('id', alert.id);
         if (deleteError) return fail('failed');
         return reload();
-      },
+      }, BUSY_LABELS.removing),
     }, T.delete);
 
     return el('article', { class: 'place-card stack-tight', 'data-alert': alert.id, 'data-status': status },

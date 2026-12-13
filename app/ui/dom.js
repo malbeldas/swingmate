@@ -22,6 +22,12 @@ export function loadingState(text) {
   return el('div', { class: 'loading', role: 'status' }, el('span', { class: 'spinner', 'aria-hidden': 'true' }), el('span', {}, text));
 }
 
+// A small wait inside a card (a calendar, a photo going up): a spinner and one line, in the flow
+// of the text, without the tall centred block of loadingState.
+export function inlineLoading(text) {
+  return el('p', { class: 'inline-loading small text-2', role: 'status' }, el('span', { class: 'spinner spinner-sm', 'aria-hidden': 'true' }), el('span', {}, text));
+}
+
 // Results loading: rows shaped like the real ones, so nothing jumps when they arrive.
 export function skeletonResults(count = 3) {
   return el('div', { class: 'skeleton-list', role: 'status', 'aria-label': 'Loading homes…' },

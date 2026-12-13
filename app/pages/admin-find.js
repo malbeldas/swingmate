@@ -179,7 +179,7 @@ export function createFinder(rerender) {
       el('fieldset', { class: 'stack-tight plain-fieldset' }, el('legend', { class: 'field' }, ADMIN_TEXTS.actionLegend), radios),
       el('label', { class: 'field' }, ADMIN_TEXTS.noteLabel, note),
       el('p', { class: 'form-error', id: 'record-error', role: 'alert', hidden: !s.formError }, s.formError),
-      el('button', { type: 'submit', class: 'btn btn-primary', id: 'apply-record-action', disabled: s.busy },
+      el('button', { type: 'submit', class: 'btn btn-primary', id: 'apply-record-action', disabled: s.busy, 'aria-busy': s.busy && 'true' },
         s.busy ? ADMIN_TEXTS.applying : ADMIN_TEXTS.apply));
   }
 

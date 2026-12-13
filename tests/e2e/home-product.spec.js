@@ -29,7 +29,7 @@ test('AC-001-1 searching from the home opens the results with the place and date
   await page.goto('/');
   const form = page.locator('#home-search');
   await expect(form).toBeVisible();
-  await form.getByLabel('Location').fill('Baldivis, WA');
+  await form.getByLabel('Where are you looking?').fill('Baldivis, WA');
   await pickDates(form, perthDay(7), perthDay(21));
   await expect(form.locator('.date-range-btn')).toContainText('14 nights');
   await form.getByRole('button', { name: 'Search homes' }).click();
@@ -44,7 +44,7 @@ test('UC-001 E1 E2 the home search asks for a place, and its calendar keeps chec
   await form.getByRole('button', { name: 'Search homes' }).click();
   await expect(page.locator('#home-place-error')).toBeVisible();
   await expect(page).toHaveURL(/\/(index\.html)?$/);
-  await form.getByLabel('Location').fill('Baldivis, WA');
+  await form.getByLabel('Where are you looking?').fill('Baldivis, WA');
   await openDates(form);
   await tapDay(page, perthDay(10));
   await tapDay(page, perthDay(5)); // before the check-in: starts again instead of a wrong range
@@ -77,16 +77,18 @@ test('UC-001 step 3 the home search takes an optional roster and the results use
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
   const form = page.locator('#home-search');
-  await expect(form.locator('#home-roster-summary')).toHaveText('Add my roster');
-  await form.getByRole('button', { name: 'Add my roster' }).click();
+  await expect(form.locator('#home-roster-btn')).toBeHidden();
+  // The guided form (13 Dec 2026): a roster chip opens the sheet on that pattern.
+  await form.getByRole('button', { name: '14:7 roster' }).click();
   const picker = page.locator('#roster-picker');
   await picker.getByRole('button', { name: '14 : 7' }).click();
   await picker.getByRole('button', { name: 'Save roster' }).click();
   await expect(picker).toBeHidden();
   await expect(form.locator('#home-roster-summary')).toHaveText(/^14:7 · next swing \w{3} \d{1,2} \w{3} · Edit$/);
+  await expect(form.getByRole('button', { name: '14:7 roster' })).toHaveAttribute('aria-pressed', 'true');
 
   // No dates: the roster sets the nights (BR-SRC-001), so the results page shows the same roster.
-  await form.getByLabel('Location').fill('Baldivis, WA');
+  await form.getByLabel('Where are you looking?').fill('Baldivis, WA');
   await form.getByRole('button', { name: 'Search homes' }).click();
   await expect(page.locator('#results-heading')).toHaveText(/near Baldivis, WA/);
   await expect(page.locator('#roster-summary')).toHaveText(/^14:7 · next swing .* · Edit$/);
@@ -109,9 +111,9 @@ test('UC-001 step 3 with a session the home saves the roster to the account and 
   await expect(sheet(page)).toBeHidden();
 
   const form = page.locator('#home-search');
-  await form.getByRole('button', { name: 'Add my roster' }).click();
+  await form.getByRole('button', { name: '8:6 roster' }).click();
   const picker = page.locator('#roster-picker');
-  await picker.getByRole('button', { name: '8 : 6' }).click();
+  await expect(picker.getByRole('button', { name: '8 : 6' })).toHaveAttribute('aria-pressed', 'true');
   await picker.getByRole('button', { name: 'Save roster' }).click();
   await expect(picker).toBeHidden();
   await expect(form.locator('#home-roster-summary')).toHaveText(/^8:6 · next swing .* · Edit$/);
@@ -128,6 +130,9 @@ test('UC-001 step 3 with a session the home saves the roster to the account and 
 test('"Search homes" calls for attention, and stops for people who ask for reduced motion', async ({ page }) => {
   await page.goto('/');
   const cta = page.locator('#home-search').getByRole('button', { name: 'Search homes' });
+  // It pulses once it is on screen (13 Dec 2026), not while it waits below the fold.
+  await cta.scrollIntoViewIfNeeded();
+  await expect(cta).toHaveClass(/cta-on/);
   await expect(cta).toHaveCSS('animation-name', 'cta-ring');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(cta).toHaveCSS('animation-name', 'none');
@@ -161,4 +166,27 @@ test.describe('home tour', () => {
     const stored = await page.evaluate(() => localStorage.getItem('swingmate.homeTourDone'));
     expect(stored).toBe('1');
   });
+});
+
+test('UC-001 the home hero runs edge to edge, the popular places fill the search and "I have a room" asks the host questions', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  const band = await page.locator('.hero-bleed').boundingBox();
+  expect(Math.round(band.width)).toBe(page.viewportSize().width);
+  const form = page.locator('#home-search');
+  await form.getByRole('button', { name: 'Perth' }).click();
+  await expect(form.getByLabel('Where are you looking?')).toHaveValue('Perth, WA');
+  await expect(form.getByRole('button', { name: 'Perth' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(form.locator('#home-roster-chips .chip')).toHaveText(['14:7', '8:6', '7:7', '14:14', '21:7', 'Other']);
+  await form.getByRole('button', { name: 'Search homes' }).click();
+  await expect(page).toHaveURL(/search\.html\?place=51230/);
+  await page.goto('/');
+  await form.getByText('I have a room').click();
+  await expect(form.getByLabel('Where are you looking?')).toBeHidden();
+  await form.getByLabel('Rent per week (AUD)').fill('320');
+  await form.getByRole('link', { name: 'See what your empty nights are worth' }).click();
+  await expect(page).toHaveURL(/host\.html/);
+  await expect(page.locator('input[name=price]')).toHaveValue('320');
+  expect(errors).toEqual([]);
 });

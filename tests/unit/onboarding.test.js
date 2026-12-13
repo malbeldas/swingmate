@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canContinue, monthTitle, monthWeeks, needText, oppositeSwingDemo, paintMonth, patternPreview, patternText, shiftMonth } from '../../core/onboarding.js';
+import { canContinue, monthTitle, monthWeeks, needText, oppositeSwingDemo, paintMonth, patternPreview, patternText, shiftMonth, shiftText, swingPlay } from '../../core/onboarding.js';
+import { ROSTER_PATTERNS } from '../../core/roster.js';
 import { makeRoster } from '../../core/roster.js';
 
 test('AC-002-6 the step 1 preview shows one cycle: days on site, the travel night and home', () => {
@@ -61,4 +62,36 @@ test('UC-001 the home picture puts the seeker in the room exactly while the host
   assert.ok(demo.every((d) => (d.room === 'yours') === (d.host === 'away')));
   assert.equal(demo.filter((d) => d.room === 'yours').length, 14);
   assert.deepEqual(demo.slice(0, 4).map((d) => d.host), ['away', 'away', 'away', 'home']);
+});
+
+test('UC-001 the swing play matches the home picture when nothing is moved', () => {
+  const play = swingPlay('2026-12-08', 28);
+  const demo = oppositeSwingDemo('2026-12-08', 28);
+  assert.deepEqual(play.cells.map((c) => c.room === 'yours'), demo.map((d) => d.room === 'yours'));
+  assert.equal(play.cells.filter((c) => c.room === 'clash').length, 0);
+  assert.deepEqual(play.fit, { fitClass: 'full', needed: 14, free: 14 });
+});
+
+test('UC-001 every roster the search offers has a perfect opposite swing (BR-ROS-002)', () => {
+  for (const { daysOn, daysOff } of ROSTER_PATTERNS) {
+    const { fit, cells } = swingPlay('2026-12-08', 28, { daysOn, daysOff });
+    assert.equal(fit.fitClass, 'full', `${daysOn}:${daysOff}`);
+    assert.ok(cells.every((c) => c.room !== 'yours' || c.host === 'away'));
+  }
+});
+
+test('UC-001 moving the swing costs nights and the fit follows BR-FIT-001, with no percentage', () => {
+  const one = swingPlay('2026-12-08', 28, { shift: 1 });
+  assert.equal(one.fit.free, one.fit.needed - 2); // one night lost at each of the two R&Rs
+  assert.equal(one.fit.fitClass, 'partial'); // 12 of 14 is under 90%
+  const three = swingPlay('2026-12-08', 28, { shift: 3 });
+  assert.equal(three.fit.fitClass, 'poor');
+  assert.ok(three.cells.some((c) => c.room === 'clash'));
+  assert.equal(swingPlay('2026-12-08', 28, { shift: -7 }).fit.free, 0); // same swing as the host
+});
+
+test('UC-001 the shift reads as people say it', () => {
+  assert.equal(shiftText(0), 'Opposite swing, to the day');
+  assert.equal(shiftText(1), 'Your swing 1 day later');
+  assert.equal(shiftText(-3), 'Your swing 3 days earlier');
 });

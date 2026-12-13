@@ -14,6 +14,7 @@ import { alertsSection, loadAlerts } from '../ui/alerts-section.js';
 import { ALERT_TEXTS } from '../../core/alerts.js';
 import { PRIVACY_TEXTS } from '../../core/privacy.js';
 import { openAuthSheet } from '../ui/auth-sheet.js';
+import { BUSY_LABELS, busyClick, whileBusy } from '../ui/busy.js';
 import { openPhoneSheet } from '../ui/phone-verify.js';
 import { PHONE_TEXTS } from '../../core/phone.js';
 import { attachSuburbList, resolveSuburb, suburbLabel } from '../suburbs.js';
@@ -138,6 +139,18 @@ function profileSection(ctx) {
     const issue = photoIssue({ type: file.type, size: file.size });
     if (issue) return showError(photoError, PHOTO_TEXTS[issue]);
     showError(photoError, '');
+    photoButton.setAttribute('aria-busy', 'true');
+    photoButton.textContent = BUSY_LABELS.uploading;
+    fileInput.disabled = true;
+    try {
+      await uploadPhoto(file);
+    } finally {
+      photoButton.removeAttribute('aria-busy');
+      photoButton.textContent = ctx.photoUrl ? 'Change photo' : 'Add a photo';
+      fileInput.disabled = false;
+    }
+  });
+  async function uploadPhoto(file) {
     let blob;
     try { blob = await reencode(file); } catch { return showError(photoError, PHOTO_TEXTS.unreadable); }
     const db = await getClient();
@@ -149,15 +162,16 @@ function profileSection(ctx) {
     if (profile.photo_path) await db.storage.from('avatars').remove([profile.photo_path]);
     profile.photo_path = path;
     ctx.photoUrl = await photoUrl(path);
-    photoButton.textContent = 'Change photo';
     photoSlot.replaceChildren(avatar(name.value, ctx.photoUrl));
     renderPreview();
     status.textContent = 'Photo saved.';
-  });
+    return null;
+  }
   const photoSlot = el('div', { id: 'photo-slot' }, avatar(profile.display_name ?? '', ctx.photoUrl));
 
-  const form = el('form', { class: 'stack', novalidate: true, onsubmit: async (e) => {
-    e.preventDefault();
+  // The whole save waits on the button: the suburb lookup and the update.
+  const saveButton = el('button', { type: 'submit', class: 'btn btn-primary btn-sm' }, 'Save changes');
+  async function saveProfile() {
     status.textContent = '';
     const baseSuburbId = await resolveSuburb(suburb.value, known);
     const issues = profileIssues({ displayName: name.value, baseSuburbId, bio: bio.value, workType: work.value || null });
@@ -176,6 +190,11 @@ function profileSection(ctx) {
     }).eq('id', user.id);
     if (saveError) return showError(error, TEXTS.generic);
     status.textContent = 'Changes saved.';
+    return null;
+  }
+  const form = el('form', { class: 'stack', novalidate: true, onsubmit: (e) => {
+    e.preventDefault();
+    return whileBusy(saveButton, BUSY_LABELS.saving, saveProfile);
   } },
   el('div', { class: 'row' }, photoSlot,
     el('div', { class: 'stack-tight' }, photoButton, fileInput,
@@ -201,7 +220,7 @@ function profileSection(ctx) {
           onclick: (e) => openPhoneSheet({ onDone: () => e.target.closest('#phone-status')?.replaceWith(el('span', { class: 'badge verified' }, '✓ Phone verified')) }),
         }, PHONE_TEXTS.verifyButton))),
   error,
-  el('button', { type: 'submit', class: 'btn btn-primary btn-sm' }, 'Save changes'),
+  saveButton,
   status);
 
   renderPreview();
@@ -253,10 +272,10 @@ function rosterSection(ctx) {
         el('span', {}, `You tried ${rosterWithArticle(tried)} starting ${formatDay(tried.anchor)}.`),
         error,
         el('div', { class: 'cta-row' },
-          el('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: async () => {
+          el('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: busyClick(async () => {
             const result = await store(tried);
             if (result.error) { error.textContent = TEXTS.generic; error.hidden = false; }
-          } }, 'Save roster'),
+          }, BUSY_LABELS.saving) }, 'Save roster'),
           el('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: () => openPicker(tried) }, 'Edit first')));
       return;
     }
@@ -276,6 +295,8 @@ function notificationsSection(ctx) {
   const toggle = (key, id, label, hint, hintId = `${id}-hint`) => {
     const box = el('input', { type: 'checkbox', id, checked: ctx.prefs?.[key] ?? true });
     box.addEventListener('change', async () => {
+      // Saved at once: the line under the list says so while it goes, then that it's done.
+      status.textContent = BUSY_LABELS.saving;
       const db = await getClient();
       const value = box.checked;
       const { error } = ctx.prefs
@@ -309,6 +330,7 @@ function messageRuleSection(ctx) {
   const options = Object.entries(MESSAGE_RULE_TEXTS.options).map(([value, text]) => {
     const radio = el('input', { type: 'radio', name: 'message-rule', value, checked: value === current });
     radio.addEventListener('change', async () => {
+      status.textContent = BUSY_LABELS.saving;
       const db = await getClient();
       const { error } = await db.from('profiles').update({ message_rule: value }).eq('id', ctx.user.id);
       if (error) {

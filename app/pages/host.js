@@ -7,7 +7,7 @@
 import { addDays, dayNumber, mod } from '../../core/dates.js';
 import { ROSTER_PATTERNS, makeRoster } from '../../core/roster.js';
 import { freePerCycle, hostValue, parseHostPrice, roomFreeNights } from '../../core/hosting.js';
-import { writeHostPrice } from '../host-price.js';
+import { readHostPrice, writeHostPrice } from '../host-price.js';
 import { writeVisitorRoster } from '../visitor-roster.js';
 import { swingRows } from '../ui/swing-demo.js';
 import { initAccountMenu } from '../ui/account-menu.js';
@@ -92,6 +92,9 @@ function init() {
   }, p.label)));
   form.anchor.value = nextMonday(today);
   form.anchor.min = addDays(today, -365);
+  // The rent typed on the home's "I have a room" questions, if any (a number only).
+  const typed = readHostPrice();
+  if (typed != null && !form.price.value) form.price.value = String(typed);
   form.price.addEventListener('input', () => { form.price.value = form.price.value.replace(/\D/g, ''); });
   // Some of the form's fields sit further down the page (form="host-form"); their events don't reach the form.
   document.addEventListener('input', (event) => {

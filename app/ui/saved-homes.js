@@ -2,6 +2,7 @@
 // being live (AC-005-2, UC-005 E1), "View" and "Remove". Texts from the prototype's account screen.
 import { getClient } from '../db.js';
 import { el } from './dom.js';
+import { BUSY_LABELS, busyClick } from './busy.js';
 import { SAVED_TEXTS, savedCanOpen, savedLine, savedStatusLabel } from '../../core/saved.js';
 
 function cover(db, row) {
@@ -33,12 +34,12 @@ export function savedSection(ctx) {
         savedCanOpen(row) && el('a', { class: 'btn btn-primary btn-sm', href }, SAVED_TEXTS.view),
         el('button', {
           type: 'button', class: 'btn btn-secondary btn-sm', 'data-action': 'unsave',
-          onclick: async () => {
+          onclick: busyClick(async () => {
             const { error: removeError } = await db.from('saved_listings').delete().eq('user_id', ctx.user.id).eq('listing_id', row.id);
             if (removeError) { error.hidden = false; return; }
             ctx.saved = (ctx.saved ?? []).filter((r) => r.id !== row.id);
             draw();
-          },
+          }, BUSY_LABELS.removing),
         }, SAVED_TEXTS.remove)),
       error);
     return card;

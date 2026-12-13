@@ -9,6 +9,7 @@
   --navy-ink: #0D1626;
   --amber: #E68A4B;
   --amber-ink: #C96B2C;
+  --amber-text: #A4531B; /* amber for small text: 4.5:1 on cream and sand (WCAG 1.4.3) */
   --cream: #FAF6EF;
   --white: #FFFFFF;
   --line: #E3D9C4;

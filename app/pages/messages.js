@@ -16,6 +16,7 @@ import { TEXTS as MSG_TEXTS } from '../../core/messaging.js';
 import { REPORT_TEXTS } from '../../core/moderation.js';
 import { OUTCOME_TEXTS, outcomeCard } from '../../core/outcome.js';
 import { openBlockSheet, openReportSheet, setConversationBlock } from '../ui/report-sheet.js';
+import { busyClick } from '../ui/busy.js';
 
 const main = document.getElementById('messages-main');
 const MESSAGE_COLUMNS = 'id, sender_id, kind, body, stay_from, stay_to, created_at, risk_flag';
@@ -129,7 +130,7 @@ function composer(head) {
   return el('form', { class: 'composer stack-tight', novalidate: true, onsubmit: (e) => { e.preventDefault(); sendReply(); } },
     el('label', { class: 'field' }, el('span', { class: 'visually-hidden' }, TEXTS.write), text),
     el('p', { class: 'form-error', id: 'reply-error', role: 'alert', hidden: !state.error }, state.error),
-    el('button', { type: 'submit', class: 'btn btn-primary', id: 'send-reply', disabled: state.sending },
+    el('button', { type: 'submit', class: 'btn btn-primary', id: 'send-reply', disabled: state.sending, 'aria-busy': state.sending && 'true' },
       state.sending ? 'Sending…' : (state.error ? TEXTS.tryAgain : TEXTS.send)));
 }
 
@@ -145,7 +146,7 @@ function tools(db, row) {
   const block = name && (row.blocked_by_me
     ? el('button', {
       type: 'button', class: 'btn-text', id: 'unblock',
-      onclick: async () => { await setConversationBlock(row.id, false); await refresh(); },
+      onclick: busyClick(async () => { await setConversationBlock(row.id, false); await refresh(); }),
     }, REPORT_TEXTS.unblock)
     : el('button', {
       type: 'button', class: 'btn-text', id: 'block',

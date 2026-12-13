@@ -4,7 +4,8 @@
 // an optional return date and the listing comes back by itself that day (UC-022 A3, AC-022-4).
 import { getClient } from '../db.js';
 import { trackEvent } from '../events.js';
-import { el } from './dom.js';
+import { el, inlineLoading } from './dom.js';
+import { BUSY_LABELS, busyClick } from './busy.js';
 import { nightPicker } from './night-picker.js';
 import { todayIn } from '../../core/dates.js';
 import {
@@ -66,13 +67,13 @@ export function placesSection(ctx) {
     const setStatus = async (status) => {
       const { error: saveError } = await db.from('listings').update({ status }).eq('id', row.id);
       if (saveError) return fail();
-      refresh();
+      return refresh();
     };
     const goLive = async () => {
       const { data, error: rpcError } = await db.rpc('publish_listing', { p_listing_id: row.id, p_accuracy_declared: false });
       const text = rpcError ? PLACES_TEXTS.failed : publishResultText(data);
       if (text) return fail(text);
-      refresh();
+      return refresh();
     };
     // Pause, or change the return date of a paused listing: an optional date, then pause_listing.
     const askPause = () => {
@@ -81,14 +82,14 @@ export function placesSection(ctx) {
       const input = el('input', { type: 'date', id: inputId, min, max, value: row.paused_until ?? '' });
       const go = el('button', { type: 'button', class: 'btn btn-primary btn-sm', 'data-action': 'pause-confirm' }, pauseButtonText(input.value));
       input.addEventListener('input', () => { go.textContent = pauseButtonText(input.value); error.hidden = true; });
-      go.addEventListener('click', async () => {
+      go.addEventListener('click', busyClick(async () => {
         const issue = pauseUntilIssue(input.value, row.today);
         if (issue) return fail(issue);
         const { data, error: rpcError } = await db.rpc('pause_listing', { p_listing_id: row.id, p_until: input.value || null });
         const text = rpcError ? PLACES_TEXTS.failed : pauseResultText(data);
         if (text) return fail(text);
-        refresh();
-      });
+        return refresh();
+      }));
       buttons.replaceChildren(
         el('p', { class: 'small', id: `confirm-pause-${row.id}` }, PLACES_TEXTS.pauseQuestion),
         el('div', { class: 'field pause-until' },
@@ -105,7 +106,7 @@ export function placesSection(ctx) {
       buttons.replaceChildren(...[
         el('p', { class: 'small', id: `confirm-remove-${row.id}` }, question.text),
         question.pauseInstead && el('button', { type: 'button', class: 'btn btn-primary btn-sm', 'data-action': 'pause-instead', onclick: askPause }, PLACES_TEXTS.pauseInstead),
-        el('button', { type: 'button', class: 'btn btn-danger btn-sm', onclick: () => setStatus('removed') }, PLACES_TEXTS.confirmRemoveYes),
+        el('button', { type: 'button', class: 'btn btn-danger btn-sm', onclick: busyClick(() => setStatus('removed'), BUSY_LABELS.removing) }, PLACES_TEXTS.confirmRemoveYes),
         el('button', { type: 'button', class: 'btn btn-secondary btn-sm', 'data-action': 'keep', onclick: () => drawButtons() }, PLACES_TEXTS.keep),
       ].filter(Boolean));
       buttons.querySelector('[data-action=keep]').focus();
@@ -123,8 +124,9 @@ export function placesSection(ctx) {
     };
 
     async function drawCalendar() {
+      calendarSlot.replaceChildren(inlineLoading('Loading the calendar…'));
       const { data } = await db.rpc('my_listing', { p_listing_id: row.id });
-      if (!data) return fail();
+      if (!data) { calendarSlot.replaceChildren(); return fail(); }
       const listing = listingFromRow(data, ctx.roster);
       const picker = nightPicker({
         listing,
@@ -146,12 +148,12 @@ export function placesSection(ctx) {
           return true;
         },
       });
-      const confirm = el('button', { type: 'button', class: 'btn btn-secondary btn-sm', id: `confirm-calendar-${row.id}`, onclick: async () => {
+      const confirm = el('button', { type: 'button', class: 'btn btn-secondary btn-sm', id: `confirm-calendar-${row.id}`, onclick: busyClick(async () => {
         const { data: done, error: rpcError } = await db.rpc('confirm_calendar', { p_listing_id: row.id });
         if (rpcError || !done?.ok) return fail();
         trackEvent('calendar_confirmed', { listing_id: row.id, source: 'web' });
-        refreshLines(row.id);
-      } }, PLACES_TEXTS.upToDate);
+        return refreshLines(row.id);
+      }) }, PLACES_TEXTS.upToDate);
       calendarSlot.replaceChildren(
         el('p', { class: 'small text-2 place-calendar-hint' }, PLACES_TEXTS.calendarHint),
         picker.box,
@@ -162,15 +164,18 @@ export function placesSection(ctx) {
 
     function drawButtons() {
       const b = (key, text, onclick, cls = 'btn btn-secondary btn-sm') => actions[key] && el('button', { type: 'button', class: cls, 'data-action': key, onclick }, text);
+      // The ones that call the server keep their button busy until the list is drawn again.
+      const live = busyClick(goLive);
+      const fill = busyClick(() => setStatus('filled'), BUSY_LABELS.saving);
       buttons.replaceChildren(...[
         actions.finish && el('a', { class: 'btn btn-primary btn-sm', href: `list.html?id=${encodeURIComponent(row.id)}` }, PLACES_TEXTS.finish),
         actions.edit && el('a', { class: 'btn btn-secondary btn-sm', href: `list.html?id=${encodeURIComponent(row.id)}` }, PLACES_TEXTS.edit),
         b('calendar', open.has(row.id) ? PLACES_TEXTS.closeCalendar : PLACES_TEXTS.calendar, toggleCalendar),
         b('pause', PLACES_TEXTS.pause, askPause),
-        b('resume', PLACES_TEXTS.resume, goLive),
+        b('resume', PLACES_TEXTS.resume, live),
         b('returnDate', row.paused_until ? PLACES_TEXTS.changeReturn : PLACES_TEXTS.setReturn, askPause),
-        b('fill', PLACES_TEXTS.fill, () => setStatus('filled')),
-        b('reactivate', PLACES_TEXTS.reactivate, goLive),
+        b('fill', PLACES_TEXTS.fill, fill),
+        b('reactivate', PLACES_TEXTS.reactivate, live),
         b('remove', PLACES_TEXTS.remove, askRemove, 'btn-text place-remove'),
       ].filter(Boolean));
     }
