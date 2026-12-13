@@ -48,38 +48,77 @@
   </header>
 
   <main>
-    <section class="hero hero-v3">
+    <!-- The hero is a navy band edge to edge that fills the first screen (Maxi, 13 Dec 2026), with the
+         way in as a short guided form: who you are, where, when and your roster (UC-001, UC-002). -->
+    <section class="hero hero-bleed" aria-labelledby="hero-title">
       <div class="wrap hero-grid">
-        <div class="hero-copy stack">
+        <div class="hero-copy">
           <p class="micro eyebrow">For FIFO, DIDO &amp; BIBO workers · Perth first</p>
-          <h1 class="display">Different swings. <span class="accent">Same home.</span></h1>
-          <p class="lead">When you're home on R&amp;R, someone else is out on site. SwingMate matches rooms to the nights you're actually in town, so you only see places that work with your swing.</p>
+          <h1 class="display" id="hero-title">Different swings. <span class="accent">Same home.</span></h1>
+          <p class="lead">When you're home on R&amp;R, someone else is out on site. SwingMate shows rooms that are free on the nights you're actually in town.</p>
         </div>
-        <!-- UC-001 step 1-4: where and, optionally, when. The results page takes it from there. -->
-        <form class="home-search card" id="home-search" action="search.html" novalidate hidden>
-          <div class="search-place stack-tight">
-            <label class="field">Location
-              <input type="text" name="place" list="home-place-list" autocomplete="off" placeholder="Suburb or city" required aria-describedby="home-place-error">
-            </label>
-            <datalist id="home-place-list"></datalist>
-            <span class="form-error" id="home-place-error" role="alert" hidden></span>
+        <!-- UC-001 step 1-4: who, where and, optionally, when and the roster. The results page takes it from there. -->
+        <form class="home-search guide" id="home-search" action="search.html" novalidate hidden aria-labelledby="guide-title">
+          <p class="guide-title" id="guide-title">Find your room</p>
+          <p class="guide-sub text-2">A few quick questions. No account needed to look.</p>
+          <fieldset class="guide-q">
+            <legend>I'm…</legend>
+            <div class="guide-choice">
+              <label><input type="radio" name="who" value="seek" checked><span>Looking for a room</span></label>
+              <label><input type="radio" name="who" value="host"><span>I have a room</span></label>
+            </div>
+          </fieldset>
+          <div class="guide-panel" id="guide-seek">
+            <div class="guide-q search-place">
+              <label class="guide-label" for="home-place">Where are you looking?</label>
+              <input id="home-place" type="text" name="place" list="home-place-list" autocomplete="off" placeholder="Suburb or city" required aria-describedby="home-place-error">
+              <datalist id="home-place-list"></datalist>
+              <div class="chips" id="home-place-chips" role="group" aria-label="Popular places">
+                <button type="button" class="chip" data-place="Perth, WA">Perth</button>
+                <button type="button" class="chip" data-place="Karratha, WA">Karratha</button>
+                <button type="button" class="chip" data-place="Port Hedland, WA">Port Hedland</button>
+                <button type="button" class="chip" data-place="Kalgoorlie, WA">Kalgoorlie</button>
+              </div>
+              <span class="form-error" id="home-place-error" role="alert" hidden></span>
+            </div>
+            <!-- One field, one calendar: check-in and check-out in one go (app/ui/date-range.js). -->
+            <div class="guide-q field date-range" id="home-dates">
+              <span class="date-range-label guide-label" id="home-dates-label">When are you in town? <span class="text-2">(optional)</span></span>
+              <button type="button" class="date-range-btn is-empty" aria-haspopup="dialog" aria-labelledby="home-dates-label home-dates-value" aria-describedby="home-dates-error"><span class="date-range-value" id="home-dates-value">Add dates</span></button>
+              <input type="hidden" name="checkIn"><input type="hidden" name="checkOut">
+              <span class="form-error home-dates-error" id="home-dates-error" role="alert" hidden></span>
+            </div>
+            <!-- UC-001 step 3: optionally the roster (UC-002), preloaded when the person has one saved.
+                 A chip opens the roster sheet on that pattern to pick when the swing starts. -->
+            <div class="guide-q search-roster">
+              <span class="guide-label" id="home-roster-label">What's your roster? <span class="text-2">(optional)</span></span>
+              <div class="chips" id="home-roster-chips" role="group" aria-labelledby="home-roster-label"></div>
+              <button type="button" class="btn-text roster-summary-btn" id="home-roster-btn" hidden><span id="home-roster-summary"></span></button>
+            </div>
+            <button type="submit" class="btn btn-primary btn-cta guide-go">Search homes</button>
+            <!-- UC-002 A0 (DEC-016): the guided way in, roster first. -->
+            <a class="btn-text home-find" id="home-find" href="find.html">Work a roster? Find your match step by step</a>
           </div>
-          <!-- One field, one calendar: check-in and check-out in one go (app/ui/date-range.js). -->
-          <div class="field date-range" id="home-dates">
-            <span class="date-range-label" id="home-dates-label">Dates <span class="text-2">(optional)</span></span>
-            <button type="button" class="date-range-btn is-empty" aria-haspopup="dialog" aria-labelledby="home-dates-label home-dates-value" aria-describedby="home-dates-error"><span class="date-range-value" id="home-dates-value">Add dates</span></button>
-            <input type="hidden" name="checkIn"><input type="hidden" name="checkOut">
+          <!-- The other way in, for people with a room: the price they type waits for host.html and the wizard. -->
+          <div class="guide-panel" id="guide-host" hidden>
+            <div class="guide-q">
+              <label class="guide-label" for="home-host-price">Rent per week <span class="text-2">(AUD)</span></label>
+              <input id="home-host-price" type="text" inputmode="numeric" autocomplete="off" placeholder="300">
+            </div>
+            <a class="btn btn-primary guide-go" id="guide-host-go" href="host.html">See what your empty nights are worth</a>
+            <a class="btn-text" href="list.html">Ready? List your place</a>
           </div>
-          <!-- UC-001 step 3: optionally the roster (UC-002), preloaded when the person has one saved. -->
-          <div class="field search-roster"><span>Your roster <span class="text-2">(optional)</span></span>
-            <button type="button" class="btn btn-secondary roster-btn" id="home-roster-btn"><span id="home-roster-summary">Add my roster</span></button>
-          </div>
-          <button type="submit" class="btn btn-primary btn-cta">Search homes</button>
-          <span class="form-error home-dates-error" id="home-dates-error" role="alert" hidden></span>
-          <!-- UC-002 A0 (DEC-016): the guided way in, roster first. -->
-          <a class="btn-text home-find" id="home-find" href="find.html">Work a roster? Find your match step by step</a>
         </form>
-        <!-- The other way in, for people with a room (Maxi, 3 Dec 2026): its own page, host.html. -->
+        <div class="hero-proof">
+          <ul class="ticks">
+          <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Match by roster and real availability</li>
+          <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Hosts verify their email and mobile before listing</li>
+          <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Message hosts directly in SwingMate</li>
+        </ul>
+        <a class="hero-photo" id="hero-photo" hidden>
+          <img id="hero-photo-img" alt="">
+          <span class="hero-caption"><strong id="hero-photo-title"></strong><span id="hero-photo-line"></span></span>
+        </a>
         <a class="host-door btn-cta" id="host-door" href="host.html">
           <span class="host-door-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-6 8 6"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/></svg></span>
           <span class="host-door-text"><strong>Have a room?</strong> See what your empty nights are worth</span>
@@ -89,16 +128,7 @@
           <a class="btn btn-secondary" id="cta-try" href="how-it-works.html#your-nights">See how it works with your roster</a>
           <a class="btn-text social-link" id="cta-instagram" href="https://www.instagram.com/swingmate.au/" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>Follow the launch on Instagram</a>
         </div>
-        <!-- The newest real home, from the base (BR-TRU-006): never a stock photo posing as a listing. -->
-        <a class="hero-photo" id="hero-photo" hidden>
-          <img id="hero-photo-img" alt="">
-          <span class="hero-caption"><strong id="hero-photo-title"></strong><span id="hero-photo-line"></span></span>
-        </a>
-        <ul class="ticks">
-          <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Match by roster and real availability</li>
-          <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Hosts verify their email and mobile before listing</li>
-          <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Message hosts directly in SwingMate</li>
-        </ul>
+        </div>
       </div>
     </section>
 
@@ -120,6 +150,7 @@
             <span><span class="swatch away" aria-hidden="true"></span>On site</span>
             <span><span class="swatch home" aria-hidden="true"></span>Home in town</span>
             <span><span class="swatch free" aria-hidden="true"></span>Your night in the room</span>
+  <span><span class="swatch clash" aria-hidden="true"></span>You need it, host home</span>
           </div>
         </figure>
       </div>

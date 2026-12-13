@@ -56,7 +56,7 @@ async function logIn(page, email, password) {
 test('visual audit: logged out', async ({ page }, testInfo) => {
   await page.goto('/');
   await shot(page, testInfo, 'out-home');
-  await page.getByRole('button', { name: 'Add my roster' }).first().click();
+  await page.locator('#home-search').getByRole('button', { name: '14:7 roster' }).click();
   await shot(page, testInfo, 'out-home-roster-sheet');
   await page.keyboard.press('Escape');
 
