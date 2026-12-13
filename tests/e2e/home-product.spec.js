@@ -182,9 +182,20 @@ test('UC-001 the home hero runs edge to edge, the popular places fill the search
   await form.getByRole('button', { name: 'Search homes' }).click();
   await expect(page).toHaveURL(/search\.html\?place=51230/);
   await page.goto('/');
+  const before = await form.boundingBox();
   await form.getByText('I have a room').click();
   await expect(form.getByLabel('Where are you looking?')).toBeHidden();
+  // Maxi, 13 Dec 2026: from tablet up the card keeps its height, and the photo slot speaks to hosts.
+  if (page.viewportSize().width >= 768) expect(Math.round((await form.boundingBox()).height)).toBe(Math.round(before.height));
+  await expect(page.locator('#guide-title')).toHaveText('Share your room');
+  await expect(page.locator('#host-visual')).toBeVisible();
+  await expect(page.locator('#hero-photo')).toBeHidden();
+  await expect(page.locator('#host-door')).toBeHidden();
+  await expect(page.locator('#host-visual-tag')).toBeVisible();
   await form.getByLabel('Rent per week (AUD)').fill('320');
+  await expect(page.locator('#host-visual-big')).toHaveText('$16,640');
+  await expect(page.locator('#host-visual-unit')).toHaveText('a year at $320 a week');
+  await expect(page.locator('#host-visual-tag')).toBeHidden();
   await form.getByRole('link', { name: 'See what your empty nights are worth' }).click();
   await expect(page).toHaveURL(/host\.html/);
   await expect(page.locator('input[name=price]')).toHaveValue('320');

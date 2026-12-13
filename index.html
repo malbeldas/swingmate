@@ -68,6 +68,9 @@
               <label><input type="radio" name="who" value="host"><span>I have a room</span></label>
             </div>
           </fieldset>
+          <!-- Both panels share one cell (Maxi, 13 Dec 2026): the card keeps the height of the longer
+               one, so switching "I'm…" never moves the rest of the hero. -->
+          <div class="guide-panels">
           <div class="guide-panel" id="guide-seek">
             <div class="guide-q search-place">
               <label class="guide-label" for="home-place">Where are you looking?</label>
@@ -100,13 +103,20 @@
             <a class="btn-text home-find" id="home-find" href="find.html">Work a roster? Find your match step by step</a>
           </div>
           <!-- The other way in, for people with a room: the price they type waits for host.html and the wizard. -->
-          <div class="guide-panel" id="guide-host" hidden>
+          <div class="guide-panel is-off" id="guide-host" inert>
             <div class="guide-q">
               <label class="guide-label" for="home-host-price">Rent per week <span class="text-2">(AUD)</span></label>
               <input id="home-host-price" type="text" inputmode="numeric" autocomplete="off" placeholder="300">
             </div>
+            <!-- The same promises as host.html, so the host panel fills the card with what matters to them. -->
+            <ul class="guide-perks">
+              <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Free to list in the pilot, no commission on your rent</li>
+              <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Your address stays hidden until you share it</li>
+              <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>You choose who you say yes to, and pause any time</li>
+            </ul>
             <a class="btn btn-primary guide-go" id="guide-host-go" href="host.html">See what your empty nights are worth</a>
             <a class="btn-text" href="list.html">Ready? List your place</a>
+          </div>
           </div>
         </form>
         <div class="hero-proof">
@@ -119,6 +129,21 @@
           <img id="hero-photo-img" alt="">
           <span class="hero-caption"><strong id="hero-photo-title"></strong><span id="hero-photo-line"></span></span>
         </a>
+        <!-- With "I have a room" (Maxi, 13 Dec 2026) the photo slot speaks to hosts: what their room
+             earns while they're on site, worked out only from the rent they type (BR-TRU-006). -->
+        <div class="host-visual" id="host-visual" hidden aria-live="polite">
+          <div class="host-visual-head">
+            <span class="host-visual-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-6 8 6"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/></svg></span>
+            <p class="micro">For hosts</p>
+            <span class="tag" id="host-visual-tag">Example</span>
+          </div>
+          <p class="host-visual-title">Your room earns while you're on site</p>
+          <p class="host-visual-figure"><strong id="host-visual-big">$15,600</strong> <span id="host-visual-unit">a year at $300 a week</span></p>
+          <div class="host-visual-strip" aria-hidden="true">
+            <span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <p class="host-visual-legend"><span><span class="swatch on" aria-hidden="true"></span>You're on site, your swing mate is in</span><span><span class="swatch" aria-hidden="true"></span>You're home</span></p>
+        </div>
         </div>
         <!-- The other doors (Maxi, 13 Dec 2026): under the form on tablet and up, so both columns end
              together instead of leaving navy space below the card. -->
