@@ -1022,7 +1022,9 @@ html.tour-open body { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .btn-cta { animation: cta-ring 2.4s ease-out 3; } /* three pulses, then still (WCAG 2.2.2) */
   .btn-cta::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 35%, rgb(230 138 75 / 55%) 50%, transparent 65%); transform: translateX(-100%); animation: cta-shine 2.4s ease-in-out 3; pointer-events: none; }
-  .btn-cta:hover, .btn-cta:focus-visible, .btn-cta:hover::after, .btn-cta:focus-visible::after { animation: none; }
+  .btn-cta:focus-visible, .btn-cta:focus-visible::after { animation: none; }
+  /* Only with a real pointer: on a phone a tap leaves :hover stuck and would stop the pulse. */
+  @media (hover: hover) { .btn-cta:hover, .btn-cta:hover::after { animation: none; } }
   /* The host pill calls the same way (Maxi, 3 Dec 2026), half a beat after "Search homes" so the two take turns. */
   .host-door.btn-cta, .host-door.btn-cta::after { animation-delay: 1.2s; }
 }

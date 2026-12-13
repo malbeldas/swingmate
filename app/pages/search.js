@@ -159,7 +159,8 @@ const PHONE = matchMedia('(max-width: 767px)');
 
 function foldSearch() {
   const summary = document.getElementById('search-summary');
-  if (!PHONE.matches || state.featured || !state.place || !state.rows || tour) return unfoldSearch();
+  // A note about the search (dates win over the roster) stays in view: the bar stays open then.
+  if (!PHONE.matches || state.featured || !state.place || !state.rows || tour || !document.getElementById('dates-hint').hidden) return unfoldSearch();
   document.getElementById('search-summary-place').textContent = `${state.place.label} · ${state.radiusKm} km`;
   const range = state.checkIn && state.checkOut ? rangeText({ start: state.checkIn, end: state.checkOut }) : null;
   document.getElementById('search-summary-when').textContent = [range ?? 'Any dates', state.roster ? rosterLabel(state.roster) : null].filter(Boolean).join(' · ');
