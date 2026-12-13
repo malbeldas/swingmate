@@ -27,12 +27,77 @@
   </header>
 
   <main>
+    <!-- Full-width hero with a guided form (Maxi, 13 Dec 2026, looking at a competitor's landing):
+         the band fills the screen edge to edge and the form asks one plain question at a time.
+         Example photo only (BR-TRU-006). -->
+    <section class="dv-bleed" id="dv-bleed" aria-labelledby="dv-bleed-title">
+      <div class="wrap dv-bleed-grid">
+        <div class="dv-bleed-copy">
+          <p class="micro dv-bleed-eyebrow">Design demo · Full-width home · Perth first</p>
+          <h1 class="dv-bleed-h1" id="dv-bleed-title">Different swings. <span class="accent">Same home.</span></h1>
+          <p class="dv-bleed-lead">When you're home on R&amp;R, someone else is out on site. SwingMate shows rooms that are free on the nights you're in town.</p>
+        </div>
+        <form class="dv-guide" id="dv-guide" novalidate aria-labelledby="dv-guide-title">
+          <p class="dv-guide-title" id="dv-guide-title">Find your room</p>
+          <p class="text-2 dv-guide-sub">Three quick questions. No account needed to look.</p>
+          <fieldset class="dv-q">
+            <legend>I'm…</legend>
+            <div class="dv-choice">
+              <label><input type="radio" name="dv-who" value="seek" checked><span>Looking for a room</span></label>
+              <label><input type="radio" name="dv-who" value="host"><span>I have a room</span></label>
+            </div>
+          </fieldset>
+
+          <div class="dv-panel" id="dv-seek">
+            <div class="dv-q">
+              <label class="dv-q-label" for="dv-place">Where are you looking?</label>
+              <input class="dv-input" id="dv-place" type="text" placeholder="Suburb or city" autocomplete="off">
+              <div class="dv-chips" id="dv-place-chips" role="group" aria-label="Popular places">
+                <button type="button" class="dv-chip" data-place="Perth, WA">Perth</button>
+                <button type="button" class="dv-chip" data-place="Karratha, WA">Karratha</button>
+                <button type="button" class="dv-chip" data-place="Port Hedland, WA">Port Hedland</button>
+                <button type="button" class="dv-chip" data-place="Kalgoorlie, WA">Kalgoorlie</button>
+              </div>
+            </div>
+            <div class="dv-q" id="dv-when"></div>
+            <div class="dv-q">
+              <span class="dv-q-label" id="dv-roster-label">What's your roster? <span class="text-2">(optional)</span></span>
+              <div class="dv-chips" id="dv-roster" role="group" aria-labelledby="dv-roster-label"></div>
+              <p class="small text-2 dv-roster-note" id="dv-roster-note" aria-live="polite">With your roster we show the nights you're actually in town.</p>
+            </div>
+            <button type="submit" class="btn btn-primary dv-go">Show homes that fit</button>
+          </div>
+
+          <div class="dv-panel" id="dv-host" hidden>
+            <div class="dv-q">
+              <label class="dv-q-label" for="dv-host-place">Where is your room?</label>
+              <input class="dv-input" id="dv-host-place" type="text" placeholder="Suburb or city" autocomplete="off">
+            </div>
+            <div class="dv-q">
+              <label class="dv-q-label" for="dv-host-price">Rent per week <span class="text-2">(AUD)</span></label>
+              <input class="dv-input" id="dv-host-price" type="number" min="1" inputmode="numeric" placeholder="300">
+            </div>
+            <a class="btn btn-primary dv-go" href="host.html">See what your empty nights are worth</a>
+          </div>
+          <p class="small text-2" id="dv-guide-status" role="status"></p>
+        </form>
+        <div class="dv-bleed-proof">
+          <ul class="dv-bleed-ticks">
+            <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Match by roster and real availability</li>
+            <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Hosts verify their email and mobile before listing</li>
+            <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Chat stays in SwingMate: no phone numbers on show</li>
+          </ul>
+          <div class="dv-bleed-photo"><img src="assets/demo/room-example.jpg" alt="" width="800" height="600"><span class="dv-bleed-caption"><strong>Room in Baldivis</strong><span>Free on your 7 nights off · $350 / week</span></span><span class="tag dv-tag">Example</span></div>
+        </div>
+
+      </div>
+    </section>
     <!-- "One home. Two swings." played with (UC-001, BR-FIT-001, BR-FIT-002). An explainer labelled
          Example: no names, prices or photos (BR-TRU-006). -->
     <section class="section band" id="sharing" aria-labelledby="sharing-title">
       <div class="wrap stack how-page">
         <p class="micro eyebrow">Design demo · How it works</p>
-        <h1 id="sharing-title">One home. <span class="accent">Two swings.</span></h1>
+        <h2 id="sharing-title">One home. <span class="accent">Two swings.</span></h2>
         <p class="lead">Pick a roster and move your swing a day at a time. The room is yours on the nights the host is on site; slide off the opposite swing and you start to clash.</p>
         <figure class="swing-demo flat" id="swing-demo" aria-labelledby="swing-demo-title">
           <figcaption class="demo-head"><span class="micro" id="swing-demo-title">Next four weeks</span><span class="tag">Example</span></figcaption>

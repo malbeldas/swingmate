@@ -188,3 +188,34 @@ test('design demo: the mobile proposals fit the search and the first home in the
   await expect(summary.locator('input')).toHaveValue('Baldivis, WA');
   expect(errors).toEqual([]);
 });
+
+// Full-width hero with a guided form (Maxi, 13 Dec 2026): the band runs edge to edge, the form asks
+// one plain question at a time and switches to the host questions. BR-ROS-002 rosters as chips.
+test('design demo: the full-width hero fills the screen edge to edge and its guided form answers each tap', async ({ page }, testInfo) => {
+  const errors = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto('/demoDesign.html');
+  const band = await page.locator('#dv-bleed').boundingBox();
+  const viewport = page.viewportSize();
+  expect(Math.round(band.width)).toBe(viewport.width);
+  if (testInfo.project.name === 'desktop') {
+    // The band reaches the bottom of the first screen and the whole form fits in it.
+    expect(band.y + band.height).toBeGreaterThanOrEqual(viewport.height - 1);
+    const go = await page.getByRole('button', { name: 'Show homes that fit' }).boundingBox();
+    expect(go.y + go.height).toBeLessThanOrEqual(viewport.height);
+  }
+  const guide = page.locator('#dv-guide');
+  await guide.getByRole('button', { name: 'Show homes that fit' }).click();
+  await expect(page.locator('#dv-guide-status')).toHaveText('Tell us where you’re looking first.');
+  await guide.getByRole('button', { name: 'Karratha' }).click();
+  await expect(page.locator('#dv-place')).toHaveValue('Karratha, WA');
+  await expect(guide.getByRole('button', { name: 'Karratha' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#dv-roster .dv-chip')).toHaveText(['14:7', '8:6', '7:7', '14:14', '21:7', 'Other']);
+  await guide.getByRole('button', { name: '8:6' }).click();
+  await expect(page.locator('#dv-roster-note')).toHaveText('8:6: next you pick the day your swing starts.');
+  await guide.getByText('I have a room').click();
+  await expect(page.locator('#dv-seek')).toBeHidden();
+  await expect(guide.getByLabel('Rent per week (AUD)')).toBeVisible();
+  await expect(guide.getByRole('link', { name: 'See what your empty nights are worth' })).toHaveAttribute('href', 'host.html');
+  expect(errors).toEqual([]);
+});
