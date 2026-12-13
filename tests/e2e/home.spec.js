@@ -166,3 +166,25 @@ test('the design demo stays apart: no screen links to it and the sitemap leaves 
   const sitemap = await page.request.get('/sitemap.xml');
   expect(await sitemap.text()).not.toContain('demoDesign');
 });
+
+// Mobile proposals of the full validation (11 Dec 2026), drawn at the device's real size: the search
+// button and the first home must fall inside the first screen, and the folded search opens to edit.
+test('design demo: the mobile proposals fit the search and the first home in the first screen, and the summary opens to edit', async ({ page }) => {
+  const errors = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto('/demoDesign.html');
+  const inFirstScreen = (id) => page.evaluate((target) => {
+    const node = document.getElementById(target);
+    const device = node.closest('.dv-device');
+    return node.getBoundingClientRect().bottom - device.getBoundingClientRect().top <= Number(device.dataset.height);
+  }, id);
+  for (const id of ['dv-home-go', 'dv-first-result', 'dv-tablet-go']) expect(await inFirstScreen(id), id).toBe(true);
+  // BR-TRU-006: every made-up home says Example.
+  await expect(page.locator('#dv-results .tag')).toHaveText(['Example']);
+  const summary = page.locator('#dv-results details.dv-summary');
+  await expect(summary.locator('.dv-summary-form')).toBeHidden();
+  await summary.locator('summary').click();
+  await expect(summary.locator('.dv-summary-form')).toBeVisible();
+  await expect(summary.locator('input')).toHaveValue('Baldivis, WA');
+  expect(errors).toEqual([]);
+});

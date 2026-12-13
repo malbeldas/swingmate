@@ -44,6 +44,7 @@ const PAGES = [
   ['safety', '/safety.html'],
   ['email link', '/email-action.html'],
   ['not found', '/404.html'],
+  ['design demo', '/demoDesign.html'],
 ];
 
 for (const [name, path] of PAGES) {
