@@ -243,3 +243,30 @@ test('the header links are bigger and "For hosts" stands out in amber', async ({
     expect(await page.locator('.site-nav a').first().evaluate((a) => getComputedStyle(a).fontSize)).toBe('16px');
   }
 });
+
+test('every page is as wide as the home, and the hosts\' header has an amber way back to the rooms', async ({ page }) => {
+  const wrapWidth = () => page.locator('.site-header .wrap').evaluate((w) => w.getBoundingClientRect().width);
+  await page.goto('/');
+  const home = await wrapWidth();
+  for (const path of ['/how-it-works.html', '/search.html', '/host.html', '/terms.html']) {
+    await page.goto(path);
+    expect(Math.round(await wrapWidth())).toBe(Math.round(home));
+  }
+  // Maxi, 14 Dec 2026: "Find a room" on the hosts' page, like "For hosts" on the home.
+  await page.goto('/host.html');
+  if (page.viewportSize().width >= 480) {
+    const back = page.locator('#nav-seekers');
+    await expect(back).toHaveText('Find a room');
+    expect(await back.evaluate((a) => getComputedStyle(a).backgroundColor)).toBe('rgb(230, 138, 75)');
+    await back.click();
+    await expect(page).toHaveURL(/\/(index\.html)?$/);
+    // On the home, "I have a room" turns the pill into the way back, and it brings the rooms back.
+    await page.locator('#home-search').getByText('I have a room').click();
+    await expect(page.locator('#host-view #host-calc')).toBeVisible();
+    await expect(page.locator('#nav-hosts')).toHaveText('Find a room');
+    await page.locator('#nav-hosts').click();
+    await expect(page.locator('#home-search [value=seek]')).toBeChecked();
+    await expect(page.locator('#opposite')).toBeVisible();
+    await expect(page.locator('#nav-hosts')).toHaveText('For hosts');
+  }
+});

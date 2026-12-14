@@ -70,6 +70,7 @@ function initSearch(today) {
     location.href = `search.html?${searchParamsFor({ placeId, checkIn, checkOut })}`;
   });
   initGuide(form);
+  initNavPill();
   initRosterField(today);
   form.hidden = false;
 }
@@ -151,6 +152,22 @@ async function showHostView(on) {
   // The choice may have changed while host.html was loading.
   const isHost = document.querySelector('#home-search [name=who]:checked')?.value === 'host';
   main.classList.toggle('is-host', isHost);
+  // The header's amber pill points to the other way in (Maxi, 14 Dec 2026): "Find a room" brings
+  // back the rooms, like the hosts' page header does.
+  const pill = document.getElementById('nav-hosts');
+  pill.textContent = isHost ? 'Find a room' : 'For hosts';
+  pill.href = isHost ? './' : 'host.html';
+}
+
+function initNavPill() {
+  document.getElementById('nav-hosts').addEventListener('click', (e) => {
+    if (!document.querySelector('main').classList.contains('is-host')) return;
+    e.preventDefault();
+    const seek = document.querySelector('#home-search [name=who][value=seek]');
+    seek.checked = true;
+    seek.dispatchEvent(new Event('change', { bubbles: true }));
+    window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
 }
 
 // The host picture: the year at the rent they typed, or at the placeholder's $300 marked "Example"
