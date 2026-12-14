@@ -1378,8 +1378,10 @@ html.tour-open body { overflow: hidden; }
 
 /* Wide pages (the home, Maxi 13 Dec 2026): on big screens the content uses about three quarters
    of the width, like the references, instead of a 1180 px column in the middle. */
-body.wide { --max: 1600px; }
-@media (min-width: 1280px) { body.wide { --gutter: clamp(32px, 5vw, 96px); } }
+/* Every page uses the same width as the home (Maxi, 14 Dec 2026): header, footer, bands and grids
+   line up from page to page. Text keeps its own reading width (.info-page, .wizard, .lead…). */
+:root { --max: 1600px; }
+@media (min-width: 1280px) { :root { --gutter: clamp(32px, 5vw, 96px); } }
 @media (min-width: 1440px) {
   body.wide .hero-bleed h1.display { font-size: 88px; line-height: 88px; }
   body.wide .hero-bleed .lead { font-size: 20px; line-height: 30px; }
@@ -1404,15 +1406,16 @@ body.wide { --max: 1600px; }
 main.is-host > section:not(.hero) { display: none; }
 main.is-host > .host-view { display: block; }
 
-/* Header links bigger, and "For hosts" in amber so the second way in stands out (Maxi, 13 Dec 2026). */
+/* Header links bigger, and the other way in as an amber pill (Maxi, 13 Dec 2026): "For hosts" on
+   the home, "Find a room" on the hosts' page and the home's "I have a room" view (14 Dec 2026). */
 .site-nav { font-size: 16px; line-height: 24px; gap: var(--s-5); align-items: center; }
-.site-nav #nav-hosts { background: var(--amber); color: var(--navy); padding: var(--s-2) var(--s-4); border-radius: var(--r-pill); }
-.site-nav #nav-hosts:hover { background: var(--amber-ink); color: var(--white); text-decoration: none; }
-.site-nav #nav-hosts:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+.site-nav .nav-pill { background: var(--amber); color: var(--navy); padding: var(--s-2) var(--s-4); border-radius: var(--r-pill); }
+.site-nav .nav-pill:hover { background: var(--amber-ink); color: var(--white); text-decoration: none; }
+.site-nav .nav-pill:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
 /* Until there is room for all four bigger links next to Log in and Sign up: the first two, smaller. */
 @media (max-width: 767px) {
   .site-nav { font-size: var(--t-small); line-height: var(--t-small-lh); gap: var(--s-3); }
   .site-nav .nav-wide { display: none; }
-  .site-nav #nav-hosts { padding: var(--s-1) var(--s-3); }
+  .site-nav .nav-pill { padding: var(--s-1) var(--s-3); }
 }
-@media (max-width: 559px) { .site-nav a:not(#nav-hosts) { display: none; } }
+@media (max-width: 559px) { .site-nav a:not(.nav-pill) { display: none; } }
