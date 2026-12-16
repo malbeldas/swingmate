@@ -2,7 +2,7 @@
 -- BR-ADM-004, P-23).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(38);
 
 insert into public.suburbs (id, name, state, lat, lng, timezone) values
   (978101, 'Swansea', 'TAS', -42.1240, 148.0750, 'Australia/Hobart');
@@ -83,6 +83,17 @@ select ok((select position('Esplanade' in v::text) = 0 and position('Secret plan
   'AC-041-1 BR-TRU-003 the listing record carries neither the exact address nor message content');
 
 -- Actions outside a report (UC-041 step 3).
+-- AC-040-1: every action is refused without a note, blank or too short, and leaves no trace (QA pass, Dec 2026).
+create temp table log_before as select count(*)::int as n from public.moderation_actions;
+select is((select count(*)::int from (values
+    ('listing', '00000000-0000-0000-0000-000000006101'::uuid, 'hide_listing'), ('listing', '00000000-0000-0000-0000-000000006101'::uuid, 'unhide_listing'),
+    ('listing', '00000000-0000-0000-0000-000000006101'::uuid, 'warn_user'), ('user', '00000000-0000-0000-0000-000000000061'::uuid, 'warn_user'),
+    ('user', '00000000-0000-0000-0000-000000000061'::uuid, 'suspend_user'), ('user', '00000000-0000-0000-0000-000000000061'::uuid, 'unsuspend_user'),
+    ('user', '00000000-0000-0000-0000-000000000061'::uuid, 'grant_admin'), ('user', '00000000-0000-0000-0000-000000000061'::uuid, 'revoke_admin')
+  ) as v(t, id, a), unnest(array[null, '', '  ', 'ok']) as n
+  where public.admin_moderate(v.t, v.id, v.a, n) ->> 'reason' = 'note'), 32,
+  'AC-040-1 each of the eight actions is refused with no note, a blank one or one under 3 letters');
+select is((select count(*)::int from public.moderation_actions), (select n from log_before), 'AC-040-1 and none of them reaches the log');
 select is(public.admin_moderate('user', '00000000-0000-0000-0000-000000000061', 'warn_user', ' '), '{"ok": false, "reason": "note"}'::jsonb,
   'BR-ADM-001 no action without a note');
 select is(public.admin_moderate('user', '00000000-0000-0000-0000-000000000061', 'hide_listing', 'Wrong object'), '{"ok": false, "reason": "action"}'::jsonb,

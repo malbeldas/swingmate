@@ -171,14 +171,24 @@ test('AC-022-1 AC-022-2 AC-022-4 UC-022 the host blocks a night, confirms the ca
   expect(await inSearch(request, id)).toBe(false);
 });
 
-test('AC-022-3 a listing hidden by SwingMate shows why and offers nothing to press', async ({ page, request }) => {
+test('AC-022-3 AC-040-3 a listing hidden by SwingMate leaves search and its link at once, shows why and offers nothing to press', async ({ page, request, browser }) => {
   const host = await passwordSession(request, SEED_HOST);
   const id = await liveListing(request, host, 'Room near the port, test of a hidden one');
+  // A visitor already has the link open before the admin acts (QA pass, Dec 2026).
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.route('https://tile.openstreetmap.org/**', (route) => route.abort());
+  await visitor.goto(`/listing.html?id=${id}`);
+  await expect(visitor.locator('h1')).toContainText('Room near the port, test of a hidden one');
+  expect(await inSearch(request, id)).toBe(true);
   const admin = await passwordSession(request, SEED_ADMIN);
   const hidden = await rpc(request, admin, 'admin_moderate', {
     p_target_type: 'listing', p_target_id: id, p_action: 'hide_listing', p_note: 'Photos of another home',
   });
   expect(hidden.ok, JSON.stringify(hidden)).toBe(true);
+  expect(await inSearch(request, id)).toBe(false);
+  await visitor.reload();
+  await expect(visitor.getByText('This home is no longer available')).toBeVisible();
+  await visitor.context().close();
 
   await openPlaces(page);
   const card = page.locator(`[data-listing="${id}"]`);

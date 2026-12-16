@@ -3,7 +3,7 @@
 -- AC-004-8, AC-042-1, BR-PAY-002, BR-PAY-003, BR-PAY-005.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(31);
+select plan(33);
 
 insert into public.suburbs (id, name, state, lat, lng, timezone) values
   (974101, 'Busselton', 'WA', -33.6555, 115.3500, 'Australia/Perth');
@@ -128,6 +128,13 @@ set local role authenticated;
 set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000041a1","role":"authenticated"}';
 select is(public.start_conversation('00000000-0000-0000-0000-0000000041b3', 'Hi', current_date + 3, current_date + 10) ->> 'reason', 'pass',
   'BR-PAY-005 after the refund a new conversation needs a pass again');
+-- AC-008-5: once the pass is over, the conversation started with it goes on (QA pass, Dec 2026).
+select is(public.start_conversation('00000000-0000-0000-0000-0000000041b2', 'Still free?', current_date + 3, current_date + 10) ->> 'appended', 'true',
+  'AC-008-5 without a valid pass the conversation started with one goes on');
+select lives_ok($$insert into public.messages (conversation_id, sender_id, kind, body)
+  select id, '00000000-0000-0000-0000-0000000041a1', 'text', 'One more line'
+  from public.conversations where listing_id = '00000000-0000-0000-0000-0000000041b2'$$,
+  'AC-008-5 and a reply in it goes too');
 reset role;
 
 select * from finish();

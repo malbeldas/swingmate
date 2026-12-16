@@ -4,7 +4,8 @@
 // Billing is one switch for the whole base, so these tests run alone, after the rest
 // (playwright.config.js), and leave billing off.
 import { test, expect } from '@playwright/test';
-import { PASSWORD, SEED_ADMIN, authPost, createMember, local, requireLocalSupabase, sheet, uniqueEmail } from './auth-helpers.js';
+import { PASSWORD, SEED_ADMIN, SEED_HOST, authPost, createMember, local, requireLocalSupabase, sheet, startConversation, uniqueEmail } from './auth-helpers.js';
+import { datesOf } from './date-range-helpers.js';
 import { LOCAL_WEBHOOK_SECRET, signPayload } from '../../supabase/functions/_shared/stripe.js';
 
 test.beforeAll(requireLocalSupabase);
@@ -118,6 +119,8 @@ test('AC-008-1 AC-008-4 without a pass Send offers one; after paying, the draft 
   await expect(page.locator('#message-pass')).toHaveText(/^Pass active until \d{1,2} \w{3}$/);
   await expect(page).not.toHaveURL(/pass=paid/);
   await expect(box.getByLabel('Message')).toHaveValue('Hi, I work 8:6 out of Perth. Is the room free?');
+  // AC-008-4: the dates come back with the text (QA pass, Dec 2026).
+  expect(await datesOf(box)).toEqual({ start: perthDay(7), end: perthDay(21) });
   await box.getByRole('button', { name: 'Send message' }).click();
   await expect(page.locator('#message-title')).toHaveText('Message sent to Seed Host');
   await page.screenshot({ path: testInfo.outputPath('pass-sent.png') });
@@ -126,6 +129,22 @@ test('AC-008-1 AC-008-4 without a pass Send offers one; after paying, the draft 
   await page.goto('/account.html');
   await expect(page.locator('#message-pass-line')).toHaveText(/^Message pass: active until \d{1,2} \w{3}$/);
   expect(errors).toEqual([]);
+});
+
+test('AC-008-7 with billing on, the host replies with no pass and never sees the offer', async ({ page, request }, testInfo) => {
+  await setBilling(request, 'off');
+  const session = await createMember(request, uniqueEmail(testInfo, 'hostreply'), 'Hal');
+  const id = await startConversation(request, session, ALWAYS_FREE, 'Is the room free next swing?', perthDay(7), perthDay(14));
+  await setBilling(request, 'on');
+  await page.goto('/messages.html');
+  await logIn(page, SEED_HOST.email, SEED_HOST.password);
+  await page.goto(`/messages.html?c=${id}`);
+  await expect(page.locator('#thread')).toContainText('Is the room free next swing?');
+  await page.getByPlaceholder('Write a message…').fill('Yes, it is free.');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('#thread .bubble').last()).toContainText('Yes, it is free.');
+  await expect(page.locator('#pass-sheet')).toHaveCount(0);
+  await expect(page.getByText('Message any host for 30 days')).toHaveCount(0);
 });
 
 test('UC-008 E1 a cancelled payment comes back with the draft and no charge', async ({ page, request }, testInfo) => {
