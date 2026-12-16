@@ -95,7 +95,11 @@ async function render(container, user, { askProfile = true } = {}) {
   container.replaceChildren(menuBtn, panel);
   closeOnOutside(container);
   // Back from Google (or a half-finished sign-up): finish the minimum profile here (BR-ACC-003).
-  if (askProfile && !profileComplete(profile)) openAuthSheet({ step: 'profile', user, onDone: (u) => render(container, u) });
+  // The page under the header hears it too, so it can stop asking for the profile (account.html).
+  if (askProfile && !profileComplete(profile)) openAuthSheet({ step: 'profile', user, onDone: (u) => {
+    render(container, u);
+    document.dispatchEvent(new CustomEvent('swingmate:profile-done'));
+  } });
 }
 
 // NTF-002 link: take the one-time token out of the address bar first, so it never stays in the

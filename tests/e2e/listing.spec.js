@@ -48,16 +48,21 @@ test('AC-003-5 the detail says when the calendar was updated', async ({ page }) 
   await expect(page.locator('#calendar-updated')).toHaveText(/^Calendar updated (today|1 day ago|\d+ days ago)$/);
 });
 
-test('AC-003-1 the exact address is not in the page or in any network response', async ({ page }) => {
-  const bodies = [];
-  page.on('response', async (res) => {
-    if (res.url().includes('/rest/v1/')) bodies.push(await res.text().catch(() => ''));
+test('AC-003-1 AC-021-3 the exact address is not in the page or in any network response', async ({ page }) => {
+  // QA-01: every document, fetch and XHR answer counts, not only /rest/v1/, and every body is read.
+  const responses = [];
+  page.on('response', res => {
+    if (['document', 'xhr', 'fetch'].includes(res.request().resourceType())
+      && res.request().method() !== 'OPTIONS' && res.status() !== 204
+      && !(res.status() >= 300 && res.status() < 400)) responses.push(res);
   });
   await page.goto(`/listing.html?id=${ONE_TAKEN}&${stay}`);
   await expect(page.locator('#host-block')).toContainText('Hosted by Seed Host');
   await expect(page.locator('#area-map.leaflet-container')).toBeVisible();
-  expect(bodies.length).toBeGreaterThan(0);
-  for (const body of bodies) {
+  await page.waitForLoadState('networkidle');
+  expect(responses.some(res => res.url().includes('/rest/v1/'))).toBe(true);
+  for (const res of responses) {
+    const body = await res.text();
     expect(body).not.toContain('Private St');
     expect(body).not.toContain('address_line');
     expect(body).not.toContain('seed-host@example.test');
