@@ -395,7 +395,8 @@ async function draw() {
   const [{ data: profile }, { data: roster }] = await Promise.all([getOwnProfile(user.id), getOwnRoster(user.id)]);
   // Without the minimum profile, the header opens the profile step (BR-ACC-003).
   if (!profile) {
-    main.replaceChildren(el('p', { class: 'lead' }, 'Finish your profile to continue.'));
+    main.replaceChildren(el('p', { class: 'lead' }, 'Finish your profile to continue.'),
+      el('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: () => openAuthSheet({ step: 'profile', user, onDone: start }) }, 'Finish your profile'));
     return;
   }
   const db = await getClient();
@@ -423,6 +424,8 @@ async function init() {
   await start();
   // Logging in or out from the header redraws the page too.
   // Only a change of person redraws, so a token refresh never wipes unsaved edits.
+  // Back from Google or a half-finished sign-up, the header asks for the profile; then show the account.
+  document.addEventListener('swingmate:profile-done', () => start());
   onAuthChange((event, user) => {
     if ((user?.id ?? null) !== shownUserId) start();
   });

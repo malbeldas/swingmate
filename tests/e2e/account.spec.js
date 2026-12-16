@@ -1,7 +1,7 @@
 // UC-032 (profile) and AC-002-4 (visitor roster) against the local Supabase, with Storage for the
 // photo. Needs `supabase start` and `npm run local:config`, which CI runs before Playwright.
 import { test, expect } from '@playwright/test';
-import { PASSWORD, codeFor, createMember, local, requireLocalSupabase, sheet, uniqueEmail } from './auth-helpers.js';
+import { PASSWORD, authPost, codeFor, createMember, local, requireLocalSupabase, sheet, uniqueEmail } from './auth-helpers.js';
 
 test.beforeAll(requireLocalSupabase);
 
@@ -56,7 +56,7 @@ test('AC-032-1 the name cannot be empty and the base suburb must come from the l
 
 // QA-02 (found by the QA pass on 3a9742d): logging in drew the account twice, and the late
 // second draw replaced the form the person was already filling in.
-test('BR-ACC-004 UC-032 a late second load after logging in keeps what the person already picked', async ({ page, request }, testInfo) => {
+test('AC-032-1 BR-ACC-004 a late second load after logging in keeps what the person already picked', async ({ page, request }, testInfo) => {
   const email = uniqueEmail(testInfo, 'latency');
   await createMember(request, email);
   let reads = 0;
@@ -75,10 +75,37 @@ test('BR-ACC-004 UC-032 a late second load after logging in keeps what the perso
   await work.selectOption('fifo');
   const picked = await work.elementHandle();
   release();
-  await page.waitForLoadState('networkidle');
+  // Without the fix the second draw asks for the roster again; with it there is one read only.
+  await expect.poll(() => reads, { timeout: 2000 }).toBe(1).catch(() => {});
+  await page.waitForTimeout(500);
+  expect(reads).toBe(1);
   expect(await picked.evaluate(el => el.isConnected)).toBe(true);
   await expect(work).toHaveValue('fifo');
-  expect(reads).toBe(1);
+});
+
+// BR-ACC-003: with a session but no minimum profile (back from Google, or a sign-up left halfway),
+// the header asks for it; once finished, the account page shows the account without a reload.
+test('AC-032-1 BR-ACC-003 finishing the profile from the header shows the account', async ({ page, request }, testInfo) => {
+  const email = uniqueEmail(testInfo, 'noprofile');
+  expect((await authPost(request, 'signup', { email, password: PASSWORD })).ok()).toBe(true);
+  expect((await authPost(request, 'verify', { type: 'signup', email, token: await codeFor(request, email) })).ok()).toBe(true);
+  await page.goto('/account.html');
+  await main(page).getByRole('button', { name: 'Log in', exact: true }).click();
+  await sheet(page).getByLabel('Email').fill(email);
+  await sheet(page).getByLabel('Password').fill(PASSWORD);
+  await sheet(page).getByRole('button', { name: 'Log in', exact: true }).click();
+  await expect(sheet(page).getByRole('heading', { name: 'A few details hosts need' })).toBeVisible();
+  // Leave halfway: the next load has a session and no profile, like coming back from Google.
+  await page.reload();
+  await expect(main(page)).toContainText('Finish your profile to continue.');
+  await expect(sheet(page).getByRole('heading', { name: 'A few details hosts need' })).toBeVisible();
+  await sheet(page).getByLabel('Name shown to hosts').fill('Ana');
+  await sheet(page).getByLabel("Where you're based (suburb)").fill('Baldivis, WA');
+  await sheet(page).getByRole('button', { name: 'Both', exact: true }).click();
+  await sheet(page).getByLabel('I agree to the Terms of Use and Privacy Policy').check();
+  await sheet(page).getByRole('button', { name: 'Finish' }).click();
+  await expect(sheet(page)).toBeHidden();
+  await expect(main(page).getByRole('heading', { name: 'Profile' })).toBeVisible();
 });
 
 test('BR-ACC-004 optional details show on the card hosts see, and the email never does', async ({ page, request }, testInfo) => {
