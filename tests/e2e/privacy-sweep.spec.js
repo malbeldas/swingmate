@@ -52,17 +52,16 @@ async function logIn(page, email, password = PASSWORD) {
   await expect(sheet(page)).toBeHidden();
 }
 
-async function newPage(browser) {
-  const page = await (await browser.newContext()).newPage();
+test.beforeEach(async ({ page }) => {
+  // The first-visit walkthrough on search would cover the header.
+  await page.addInitScript(() => { try { localStorage.setItem('swingmate.firstVisitDone', '1'); } catch { /* */ } });
   await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ path: TILE, contentType: 'image/png' }));
-  return page;
-}
+});
 
-test('AC-003-1 AC-021-3 a signed-in seeker never receives the host address, email or phone, from search to chat', async ({ browser, request }, testInfo) => {
+test('AC-003-1 AC-021-3 a signed-in seeker never receives the host address, email or phone, from search to chat', async ({ page, request }, testInfo) => {
   const email = uniqueEmail(testInfo, 'sweep');
   const session = await createMember(request, email, 'Sol');
   const id = await startConversation(request, session, ALWAYS_FREE, 'Hi, is the room free for my R&R?', perthDay(7), perthDay(14));
-  const page = await newPage(browser);
   const collect = record(page);
   const stay = `in=${perthDay(7)}&out=${perthDay(21)}`;
 
@@ -81,11 +80,10 @@ test('AC-003-1 AC-021-3 a signed-in seeker never receives the host address, emai
   expectNone(items, HOST_SECRETS);
 });
 
-test('AC-023-1 the host reading an inquiry never receives the seeker email, in the inbox or live', async ({ browser, request }, testInfo) => {
+test('AC-023-1 the host reading an inquiry never receives the seeker email, in the inbox or live', async ({ page, request }, testInfo) => {
   const email = uniqueEmail(testInfo, 'sweepseeker');
   const session = await createMember(request, email, 'Rio');
   const id = await startConversation(request, session, ONE_TAKEN, 'Hello from Rio', perthDay(7), perthDay(14));
-  const page = await newPage(browser);
   const collect = record(page);
 
   await page.goto('/messages.html');

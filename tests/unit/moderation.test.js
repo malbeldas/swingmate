@@ -23,6 +23,16 @@ test('AC-040-1 no action is applied without a note', () => {
   assert.deepEqual(checkAction({ action: 'suspend_user', targetType: 'user', note: 'ok' }), ['note']);
 });
 
+test('AC-040-1 every action of every object is refused with a blank or short note', () => {
+  for (const [targetType, actions] of Object.entries(ACTIONS_BY_TARGET)) {
+    for (const action of actions) {
+      for (const note of [undefined, '', '   ', 'ok']) {
+        assert.ok(checkAction({ action, targetType, note }).includes('note'), `${targetType} ${action} ${JSON.stringify(note)}`);
+      }
+    }
+  }
+});
+
 test('BR-ADM-001 actions match the reported object', () => {
   assert.deepEqual(checkAction({ action: 'hide_listing', targetType: 'user', note: 'Spam account' }), ['action']);
   assert.deepEqual(checkAction({ action: 'read_conversation', targetType: 'listing', note: 'Check' }), ['action']);
