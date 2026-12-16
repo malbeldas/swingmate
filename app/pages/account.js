@@ -355,6 +355,11 @@ function messageRuleSection(ctx) {
 // ---------------------------------------------------------------------------------------------
 
 let shownUserId = null;
+// QA-02: the person whose full account is on screen. Logging in fires both the sheet's onDone and
+// onAuthChange, so start() runs twice; a second, late draw replaced the form while the person was
+// already editing it and wiped what they had picked (e.g. "How you work").
+let drawnUserId = null;
+let starting = Promise.resolve();
 
 // AC-035-1: once the account is gone, the page says so and the session is cleared on this device.
 // shownUserId goes first, so the sign-out doesn't redraw the page as "Log in".
@@ -368,15 +373,24 @@ function passSection(billing) {
 
 async function renderDeleted() {
   shownUserId = null;
+  drawnUserId = null;
   await signOutHere();
   main.replaceChildren(
     el('p', { class: 'lead', role: 'status', id: 'account-deleted' }, PRIVACY_TEXTS.deleted),
     el('a', { class: 'link-btn', href: './' }, 'Back to SwingMate'));
 }
 
-async function start() {
+// Runs one at a time, and never redraws the account of the person already on screen.
+function start() {
+  starting = starting.then(draw, draw);
+  return starting;
+}
+
+async function draw() {
   const { data: user } = await getSessionUser();
   shownUserId = user?.id ?? null;
+  if (user && user.id === drawnUserId) return;
+  drawnUserId = null;
   if (!user) return renderSignedOut();
   const [{ data: profile }, { data: roster }] = await Promise.all([getOwnProfile(user.id), getOwnRoster(user.id)]);
   // Without the minimum profile, the header opens the profile step (BR-ACC-003).
@@ -395,6 +409,7 @@ async function start() {
     profileSection(ctx), passSection(billing), hosting && placesSection(ctx), rosterSection(ctx), savedSection(ctx), alertsSection(ctx), hosting && messageRuleSection(ctx),
     notificationsSection(ctx), privacySection(ctx),
   ].filter(Boolean));
+  drawnUserId = user.id;
   if (['#notifications', '#listings', '#saved', '#alerts', '#privacy'].includes(location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
 

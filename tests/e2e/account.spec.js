@@ -54,6 +54,33 @@ test('AC-032-1 the name cannot be empty and the base suburb must come from the l
   await expect(main(page).locator('#profile-error')).toHaveText('Choose your base suburb from the list');
 });
 
+// QA-02 (found by the QA pass on 3a9742d): logging in drew the account twice, and the late
+// second draw replaced the form the person was already filling in.
+test('BR-ACC-004 UC-032 a late second load after logging in keeps what the person already picked', async ({ page, request }, testInfo) => {
+  const email = uniqueEmail(testInfo, 'latency');
+  await createMember(request, email);
+  let reads = 0;
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  await page.route('**/rest/v1/rosters?**', async route => {
+    if (++reads === 2) await gate;
+    await route.continue();
+  });
+  await page.goto('/account.html');
+  await main(page).getByRole('button', { name: 'Log in', exact: true }).click();
+  await sheet(page).getByLabel('Email').fill(email);
+  await sheet(page).getByLabel('Password').fill(PASSWORD);
+  await sheet(page).getByRole('button', { name: 'Log in', exact: true }).click();
+  const work = main(page).getByLabel('How you work');
+  await work.selectOption('fifo');
+  const picked = await work.elementHandle();
+  release();
+  await page.waitForLoadState('networkidle');
+  expect(await picked.evaluate(el => el.isConnected)).toBe(true);
+  await expect(work).toHaveValue('fifo');
+  expect(reads).toBe(1);
+});
+
 test('BR-ACC-004 optional details show on the card hosts see, and the email never does', async ({ page, request }, testInfo) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));

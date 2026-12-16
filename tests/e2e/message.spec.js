@@ -96,7 +96,7 @@ test('AC-004-1 AC-004-2 AC-004-3 a visitor writes, signs up with email, complete
   // AC-004-2: the text and the dates are still there, and one tap sends.
   await expect(page.locator('#message-confirm')).toHaveText('You’re signed in. Check your message and press Send.');
   await expect(box(page).getByLabel('Message')).toHaveValue(text);
-  expect((await datesOf(box(page))).start).toBe(IN);
+  expect(await datesOf(box(page))).toEqual({ start: IN, end: OUT });
   await box(page).getByRole('button', { name: 'Send message' }).click();
   await expect(box(page).getByRole('heading', { name: 'Message sent to Seed Host' })).toBeVisible();
   await expect(box(page)).toContainText(text);
@@ -122,7 +122,7 @@ test('AC-004-2 the draft survives the full page load of coming back from Google'
   expect(page.url()).not.toContain('Hello');
   await page.reload();
   await expect(box(page).getByLabel('Message')).toHaveValue(text);
-  expect((await datesOf(box(page))).end).toBe(perthDay(14));
+  expect(await datesOf(box(page))).toEqual({ start: IN, end: perthDay(14) });
 
   await logInFromHeader(page, email);
   await expect(page.locator('#message-confirm')).toBeVisible();
