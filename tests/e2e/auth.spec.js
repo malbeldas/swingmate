@@ -156,6 +156,17 @@ test('AC-030-1 without the email code there is no session and the database refus
     data: { email, password: PASSWORD },
   });
   expect(login.ok()).toBe(false);
+
+  // Sending a message and publishing a place are refused on their own too (QA pass, Dec 2026).
+  const anon = { apikey: local.anonKey, authorization: `Bearer ${local.anonKey}`, 'content-type': 'application/json' };
+  const send = await request.post(`${local.url}/rest/v1/rpc/start_conversation`, {
+    headers: anon, data: { p_listing_id: '00000000-0000-0000-0000-00000000f001', p_body: 'Hi', p_stay_from: null, p_stay_to: null },
+  });
+  expect(send.ok() && (await send.json())?.ok === true).toBe(false);
+  const publish = await request.post(`${local.url}/rest/v1/rpc/publish_listing`, {
+    headers: anon, data: { p_listing_id: '00000000-0000-0000-0000-00000000f007', p_accuracy_declared: true },
+  });
+  expect(publish.ok() && (await publish.json())?.ok === true).toBe(false);
 });
 
 test('UC-030 E2 a wrong code is rejected with a clear message', async ({ page }, testInfo) => {
