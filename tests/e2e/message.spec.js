@@ -132,6 +132,54 @@ test('AC-004-2 the draft survives the full page load of coming back from Google'
   await expect(box(page)).toContainText('7 nights');
 });
 
+// The whole round trip without Google (INT-001): the button leaves for GoTrue's /authorize, which
+// here answers like Google and GoTrue would, back to the same page with a PKCE code. The code is
+// swapped for the session of a real local member, so everything after the redirect is the real app.
+test('AC-004-2 AC-030-3 the full Google redirect comes back to the same page, signed in, with the draft', async ({ page, request }, testInfo) => {
+  const email = uniqueEmail(testInfo, 'googleflow');
+  const session = await createMember(request, email);
+  const text = 'Hi, does my roster work for your place?';
+  const start = `/listing.html?id=${ALWAYS_FREE}&in=${IN}&out=${OUT}`;
+  let authorize;
+  let exchange;
+  await page.route(`${local.url}/auth/v1/authorize?**`, (route) => {
+    authorize = new URL(route.request().url());
+    const back = new URL(authorize.searchParams.get('redirect_to'));
+    back.searchParams.set('code', 'fake-google-code');
+    return route.fulfill({ status: 302, headers: { location: back.href } });
+  });
+  await page.route(`${local.url}/auth/v1/token?grant_type=pkce`, (route) => {
+    exchange = route.request().postDataJSON();
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(session) });
+  });
+  await page.route('https://accounts.google.com/**', (route) => route.abort());
+
+  await page.goto(start);
+  await box(page).getByLabel('Message').fill(text);
+  await box(page).getByRole('button', { name: 'Send message' }).click();
+  await sheet(page).getByRole('button', { name: 'Continue with Google' }).click();
+
+  // Back on the same listing with the same dates, signed in as that member.
+  await expect(box(page).getByLabel('Message')).toHaveValue(text);
+  expect(authorize.searchParams.get('provider')).toBe('google');
+  expect(authorize.searchParams.get('code_challenge')).toBeTruthy();
+  const back = new URL(authorize.searchParams.get('redirect_to'));
+  expect(back.pathname).toBe('/listing.html');
+  expect(back.searchParams.get('id')).toBe(ALWAYS_FREE);
+  expect(back.href).not.toContain('Hi,');
+  expect(exchange).toMatchObject({ auth_code: 'fake-google-code' });
+  expect(exchange.code_verifier).toBeTruthy();
+  expect(new URL(page.url()).pathname).toBe('/listing.html');
+  expect(await datesOf(box(page))).toEqual({ start: IN, end: OUT });
+
+  // One tap sends what was written before leaving.
+  await expect(page.locator('#message-confirm')).toBeVisible();
+  await box(page).getByRole('button', { name: 'Send message' }).click();
+  await expect(box(page).getByRole('heading', { name: 'Message sent to Seed Host' })).toBeVisible();
+  const conversations = await conversationsOf(request, session);
+  expect(conversations).toEqual([expect.objectContaining({ listing_id: ALWAYS_FREE, stay_from: IN, stay_to: OUT })]);
+});
+
 test('AC-004-5 a second message on the same listing joins the same conversation', async ({ page, request }, testInfo) => {
   const email = uniqueEmail(testInfo, 'twice');
   const session = await createMember(request, email);
