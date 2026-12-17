@@ -18,7 +18,7 @@ test('Q-06 the backup runs every day and by hand, only from main, never on push 
 
 test('SEC-26 BR-TRU-003 only the encrypted file is uploaded, and the plain dump is wiped first', () => {
   const dump = stepWith('supabase db dump');
-  const encrypt = stepWith('gpg --batch --yes --symmetric --cipher-algo AES256');
+  const encrypt = stepWith('gpg --batch --yes --symmetric --cipher-algo AES256 --s2k-digest-algo SHA512');
   const upload = stepWith('actions/upload-artifact');
   assert.ok(dump > 0 && dump < encrypt && encrypt < upload, 'dump, then encrypt, then upload');
   assert.equal((wf.match(/actions\/upload-artifact/g) ?? []).length, 1, 'one upload only');
@@ -28,7 +28,10 @@ test('SEC-26 BR-TRU-003 only the encrypted file is uploaded, and the plain dump 
   // The passphrase goes by file descriptor, never on the command line or in the log.
   assert.doesNotMatch(wf, /--passphrase[ =]/);
   assert.doesNotMatch(wf, /echo[^\n]*\$BACKUP_PASSPHRASE/);
-  assert.doesNotMatch(wf, /\bcat\b[^\n]*\.sql/, 'the dump is never printed');
+  assert.doesNotMatch(wf, /\b(cat|head|tail|less|more|sed|awk)\b[^\n]*\.sql/, 'the dump is never printed');
+  for (const line of wf.split('\n').filter((l) => /\bgrep\b[^\n]*\.sql/.test(l))) {
+    assert.match(line, /grep -E?q /, `grep on the dump stays quiet: ${line.trim()}`);
+  }
 });
 
 test('SEC-26 secrets reach only the steps that use them, not third-party actions', () => {

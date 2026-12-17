@@ -1,10 +1,11 @@
 # Backup diario de la base (infrastructure.md §7, decision-log.md Q-06: plan gratuito + pg_dump diario
 # cifrado por GitHub Actions, guardado 7 días). Corre todos los días a las 2:00 de Perth y a mano
-# (Actions → "Backup diario de la base" → Run workflow).
+# (Actions → "Backup diario de la base" → Run workflow). GitHub apaga los workflows programados de
+# un repo público tras 60 días sin commits: si pasa, se reactiva desde Actions.
 #
 # Secrets del repo: los mismos del deploy (SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD,
 # SUPABASE_PROJECT_REF) y uno nuevo, BACKUP_PASSPHRASE: una frase larga que Maxi y Tomás guardan
-# también fuera de GitHub (sin ella el backup no se puede abrir). Nunca se rota sin bajar antes los
+# también fuera de GitHub (generada, por ejemplo 6 palabras al azar o más; sin ella el backup no se puede abrir). Nunca se rota sin bajar antes los
 # backups vigentes.
 #
 # El repo es público: el dump se cifra con AES-256 en el runner antes de subirlo y el texto plano
@@ -13,7 +14,7 @@
 #
 # Restaurar (manual, en un proyecto de Supabase nuevo o vacío):
 #   gpg --decrypt backup-<fecha>.tar.gz.gpg | tar xz
-#   psql "<cadena de conexión>" -v ON_ERROR_STOP=1 -f roles.sql -f schema.sql \
+#   psql "<cadena de conexión>" -v ON_ERROR_STOP=1 --single-transaction -f roles.sql -f schema.sql \
 #     -c 'SET session_replication_role = replica' -f data.sql
 # (es la receta de supabase.com/docs/guides/platform/migrating-within-supabase).
 name: Backup diario de la base
@@ -103,7 +104,8 @@ jobs:
           cd "$RUNNER_TEMP/dump"
           name="backup-$(date -u +%Y%m%d-%H%M)"
           tar czf - roles.sql schema.sql data.sql \
-            | gpg --batch --yes --symmetric --cipher-algo AES256 --pinentry-mode loopback \
+            | gpg --batch --yes --symmetric --cipher-algo AES256 --s2k-digest-algo SHA512 --s2k-count 65011712 \
+                  --pinentry-mode loopback \
                   --passphrase-fd 3 -o "$RUNNER_TEMP/$name.tar.gz.gpg" 3<<<"$BACKUP_PASSPHRASE"
           shred -u roles.sql schema.sql data.sql
           # El archivo cifrado se abre con la misma frase antes de subirlo.
